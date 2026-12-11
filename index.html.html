@@ -1,0 +1,2560 @@
+<title>KAYAN Media | سستم إدارة التصوير والإنتاج والماليات المتكامل</title>
+    
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Firebase SDKs for Real-Time Cloud Persistence -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.firebaseBridge = {
+            enabled: false,
+            db: null,
+            docRef: null,
+            init: async function(onRemoteUpdate) {
+                try {
+                    if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'kayan-media-prod';
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+                    
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    if (!auth.currentUser) return;
+
+                    this.db = getFirestore(app);
+                    this.docRef = doc(this.db, 'artifacts', appId, 'public', 'data', 'kayan_system_state', 'main_db');
+                    this.enabled = true;
+
+                    onSnapshot(this.docRef, (snap) => {
+                        if (snap.exists() && snap.data().payload) {
+                            onRemoteUpdate(JSON.parse(snap.data().payload));
+                        }
+                    }, (err) => {
+                        console.warn('Firestore snapshot listener error:', err);
+                    });
+                } catch (e) {
+                    console.warn('Running in offline/local database mode:', e);
+                }
+            },
+            save: async function(dataObj) {
+                if (!this.enabled || !this.docRef) return;
+                try {
+                    await setDoc(this.docRef, {
+                        payload: JSON.stringify(dataObj),
+                        updatedAt: new Date().toISOString()
+                    });
+                } catch (e) {
+                    console.warn('Cloud sync error:', e);
+                }
+            }
+        };
+    </script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        kayan: {
+                            bgDeep: '#280213',
+                            bgMain: '#3D051E',
+                            card: '#4E0B29',
+                            cardLight: '#5E1034',
+                            pink: '#FF2A70',
+                            orange: '#FF6B35',
+                            gold: '#FFA800',
+                            textSoft: '#F3D5E0',
+                            border: 'rgba(255, 107, 53, 0.22)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: radial-gradient(circle at top right, #4d0726 0%, #3D051E 45%, #240211 100%);
+            color: #FFFFFF;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* تدرج هوية KAYAN الأساسي المستوحى من حرف K */
+        .kayan-gradient {
+            background: linear-gradient(135deg, #FF2A70 0%, #FF6B35 55%, #FFA800 100%);
+        }
+        
+        .kayan-gradient-hover:hover {
+            background: linear-gradient(135deg, #ff1663 0%, #ff571a 55%, #ff9900 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(255, 42, 112, 0.45);
+        }
+
+        .kayan-text-gradient {
+            background: linear-gradient(135deg, #FF2A70 0%, #FF6B35 55%, #FFA800 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* بطاقات زجاجية عنابية */
+        .glass-card {
+            background: rgba(78, 11, 41, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 107, 53, 0.2);
+            box-shadow: 0 8px 32px rgba(18, 1, 9, 0.4);
+            transition: all 0.25s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 168, 0, 0.4);
+        }
+
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #280213;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #FF2A70, #FF6B35);
+            border-radius: 10px;
+        }
+
+        /* مدخلات النماذج */
+        .kayan-input {
+            background-color: #2B0315;
+            border: 1px solid rgba(255, 107, 53, 0.3);
+            color: #FFFFFF;
+            transition: all 0.2s;
+        }
+        .kayan-input:focus {
+            outline: none;
+            border-color: #FFA800;
+            box-shadow: 0 0 0 3px rgba(255, 168, 0, 0.18);
+        }
+        .kayan-input::placeholder {
+            color: rgba(243, 213, 224, 0.45);
+        }
+
+        /* تأثيرات التبويبات */
+        .nav-btn.active {
+            background: linear-gradient(135deg, #FF2A70 0%, #FF6B35 60%, #FFA800 100%);
+            color: #FFFFFF;
+            font-weight: 700;
+            box-shadow: 0 6px 20px rgba(255, 42, 112, 0.35);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 107, 53, 0.4)); }
+            50% { filter: drop-shadow(0 0 16px rgba(255, 42, 112, 0.7)); }
+        }
+        .logo-glow {
+            animation: pulseGlow 4s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- ==================== LOGIN SCREEN OVERLAY ==================== -->
+    <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[radial-gradient(circle_at_top_right,#59082c_0%,#3D051E_45%,#1d010d_100%)] overflow-y-auto">
+        <div class="w-full max-w-md glass-card rounded-3xl p-7 md:p-8 border border-orange-500/30 shadow-2xl relative overflow-hidden my-auto">
+            <div class="absolute -top-16 -right-16 w-40 h-40 bg-pink-600/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-16 -left-16 w-40 h-40 bg-amber-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- KAYAN Brand Logo -->
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-24 h-24 logo-glow flex items-center justify-center">
+                    <svg viewBox="0 0 120 110" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="loginKStem" x1="0%" y1="100%" x2="30%" y2="0%">
+                                <stop offset="0%" stop-color="#FF1E6E"/>
+                                <stop offset="50%" stop-color="#FF5A4E"/>
+                                <stop offset="100%" stop-color="#FF9E1B"/>
+                            </linearGradient>
+                            <linearGradient id="loginKTop" x1="0%" y1="100%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#FF2A70"/>
+                                <stop offset="50%" stop-color="#FF6B35"/>
+                                <stop offset="100%" stop-color="#FFA800"/>
+                            </linearGradient>
+                            <linearGradient id="loginKBot" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#E61960"/>
+                                <stop offset="60%" stop-color="#FF4769"/>
+                                <stop offset="100%" stop-color="#FF7B54"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="14" cy="30" r="2.2" fill="#FF5A4E"/>
+                        <circle cx="51" cy="94" r="2.2" fill="#FF2A70"/>
+                        <circle cx="77" cy="18" r="5.2" fill="#FF8400"/>
+                        <circle cx="96" cy="13" r="6.8" fill="#FFA200"/>
+                        <path d="M20 27 C27 27 36 31 39 42 L39 84 C39 90 42 93 45 94 L25 94 C25 89 25 36 25 33 C25 30 22 28 20 27 Z" fill="url(#loginKStem)"/>
+                        <path d="M31 29 C37 33 41 42 41 53 L41 85 L35 85 L35 45 C35 37 33 32 31 29 Z" fill="#FFA800" opacity="0.75"/>
+                        <path d="M41 56 L89 80 C96 84 95 94 86 94 C81 94 74 91 66 86 L39 69 Z" fill="url(#loginKBot)"/>
+                        <path d="M36 58 L84 26 C92 21 101 27 98 36 C96 41 91 44 84 48 L41 72 C36 74 34 63 36 58 Z" fill="url(#loginKTop)"/>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-black tracking-[0.22em] text-white mt-1">KAYAN</h1>
+                <p class="text-xs font-bold text-amber-300 mt-1">نظام إدارة الإنتاج والتصوير والحسابات</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">اسم المستخدم</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute right-3.5 top-3.5 text-amber-400/80 text-sm"></i>
+                        <input type="text" id="loginUsername" required placeholder="أدخل اسم المستخدم..." class="kayan-input w-full pr-10 pl-4 py-3 rounded-xl text-sm font-bold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">كلمة المرور</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute right-3.5 top-3.5 text-pink-400/80 text-sm"></i>
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="kayan-input w-full pr-10 pl-4 py-3 rounded-xl text-sm font-bold">
+                    </div>
+                </div>
+
+                <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-bold text-center">
+                    <i class="fa-solid fa-circle-exclamation ml-1"></i>
+                    <span>اسم المستخدم أو كلمة المرور غير صحيحة</span>
+                </div>
+
+                <button type="submit" class="w-full kayan-gradient kayan-gradient-hover text-white py-3.5 rounded-xl font-extrabold text-sm shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>تسجيل الدخول للنظام</span>
+                </button>
+            </form>
+
+            <!-- Quick Account Switcher / Hint -->
+            <div class="mt-6 pt-5 border-t border-kayan-border">
+                <p class="text-[11px] text-kayan-textSoft text-center mb-2.5">دخول سريع لحسابات الإدارة المعتمدة:</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="quickFillLogin('admin')" class="p-2.5 rounded-xl bg-[#280213]/90 hover:bg-white/10 border border-amber-500/30 text-right transition cursor-pointer">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-amber-300">المدير (Admin)</span>
+                            <i class="fa-solid fa-crown text-[11px] text-amber-400"></i>
+                        </div>
+                        <span class="text-[10px] text-kayan-textSoft block mt-0.5">يوزر: admin | باسورد: 1234</span>
+                    </button>
+
+                    <button type="button" onclick="quickFillLogin('مهند')" class="p-2.5 rounded-xl bg-[#280213]/90 hover:bg-white/10 border border-pink-500/30 text-right transition cursor-pointer">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-pink-300">مهند (شريك)</span>
+                            <i class="fa-solid fa-user-tie text-[11px] text-pink-400"></i>
+                        </div>
+                        <span class="text-[10px] text-kayan-textSoft block mt-0.5">يوزر: مهند | باسورد: 1234</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="appShell" class="hidden flex-col lg:flex-row min-h-screen w-full">
+
+        <!-- Mobile Header -->
+        <header class="lg:hidden flex items-center justify-between p-4 bg-[#280213]/90 backdrop-blur-md border-b border-kayan-border sticky top-0 z-40">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#3D051E] border border-orange-500/30 flex items-center justify-center p-1.5">
+                    <svg viewBox="0 0 100 100" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="kGradMobile" x1="0%" y1="100%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#FF2A70"/>
+                                <stop offset="55%" stop-color="#FF6B35"/>
+                                <stop offset="100%" stop-color="#FFA800"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M22 20 C28 20 33 25 33 32 L33 82 C33 86 20 86 20 82 L20 26 C20 22 17 20 22 20 Z" fill="url(#kGradMobile)"/>
+                        <path d="M32 54 L72 24 C78 19 86 26 80 33 L46 58 L80 78 C86 82 80 90 72 86 L32 61 Z" fill="url(#kGradMobile)"/>
+                        <circle cx="67" cy="14" r="5" fill="#FF8C00"/>
+                        <circle cx="83" cy="11" r="6.5" fill="#FFA800"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-black text-lg tracking-wider text-white leading-none">KAYAN</h1>
+                    <span id="mobileUserBadge" class="text-[11px] text-amber-300 font-bold">مرحباً</span>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="p-2.5 rounded-xl bg-kayan-card text-white border border-kayan-border">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </header>
+
+        <!-- Sidebar Overlay for Mobile -->
+        <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden backdrop-blur-xs"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 right-0 h-screen w-72 bg-[#250212]/95 backdrop-blur-xl border-l border-kayan-border flex flex-col justify-between p-4 z-50 transform translate-x-full lg:translate-x-0 transition-transform duration-300 overflow-y-auto">
+            <div>
+                <!-- Brand Identity Logo Area -->
+                <div class="flex flex-col items-center justify-center py-3.5 px-3 mb-4 rounded-2xl bg-gradient-to-b from-[#450622] to-[#2b0315] border border-orange-500/25 shadow-inner relative overflow-hidden">
+                    <div class="w-20 h-20 logo-glow relative flex items-center justify-center">
+                        <svg viewBox="0 0 120 110" class="w-full h-full">
+                            <defs>
+                                <linearGradient id="kStemGrad" x1="0%" y1="100%" x2="30%" y2="0%">
+                                    <stop offset="0%" stop-color="#FF1E6E"/>
+                                    <stop offset="50%" stop-color="#FF5A4E"/>
+                                    <stop offset="100%" stop-color="#FF9E1B"/>
+                                </linearGradient>
+                                <linearGradient id="kArmTopGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#FF2A70"/>
+                                    <stop offset="50%" stop-color="#FF6B35"/>
+                                    <stop offset="100%" stop-color="#FFA800"/>
+                                </linearGradient>
+                                <linearGradient id="kArmBotGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#E61960"/>
+                                    <stop offset="60%" stop-color="#FF4769"/>
+                                    <stop offset="100%" stop-color="#FF7B54"/>
+                                </linearGradient>
+                            </defs>
+                            <circle cx="14" cy="30" r="2.2" fill="#FF5A4E"/>
+                            <circle cx="51" cy="94" r="2.2" fill="#FF2A70"/>
+                            <circle cx="77" cy="18" r="5.2" fill="#FF8400"/>
+                            <circle cx="96" cy="13" r="6.8" fill="#FFA200"/>
+                            <path d="M20 27 C27 27 36 31 39 42 L39 84 C39 90 42 93 45 94 L25 94 C25 89 25 36 25 33 C25 30 22 28 20 27 Z" fill="url(#kStemGrad)"/>
+                            <path d="M31 29 C37 33 41 42 41 53 L41 85 L35 85 L35 45 C35 37 33 32 31 29 Z" fill="#FFA800" opacity="0.75"/>
+                            <path d="M41 56 L89 80 C96 84 95 94 86 94 C81 94 74 91 66 86 L39 69 Z" fill="url(#kArmBotGrad)"/>
+                            <path d="M36 58 L84 26 C92 21 101 27 98 36 C96 41 91 44 84 48 L41 72 C36 74 34 63 36 58 Z" fill="url(#kArmTopGrad)"/>
+                        </svg>
+                    </div>
+                    <div class="text-center -mt-1">
+                        <span class="text-xl font-black tracking-[0.22em] text-white block">KAYAN</span>
+                        <span class="text-[10px] font-semibold text-amber-300/90 tracking-wide">MEDIA & PRODUCTION SYSTEM</span>
+                    </div>
+                </div>
+
+                <!-- Logged-in User Card -->
+                <div class="mb-4 p-3 rounded-xl bg-[#38041B] border border-orange-500/25 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl kayan-gradient flex items-center justify-center text-white font-black text-sm shadow">
+                            <i class="fa-solid fa-user-shield"></i>
+                        </div>
+                        <div>
+                            <p id="sidebarUserName" class="text-xs font-extrabold text-white">المدير العام</p>
+                            <span id="sidebarUserRole" class="text-[10px] text-amber-300 block">صلاحيات كاملة</span>
+                        </div>
+                    </div>
+                    <button onclick="logoutUser()" title="تسجيل الخروج" class="p-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 transition text-xs">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="space-y-1.5">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-kayan-textSoft hover:bg-white/5 transition-all text-right">
+                        <i class="fa-solid fa-chart-pie w-5 text-center text-base"></i>
+                        <span class="font-semibold text-xs md:text-sm">لوحة القيادة والملخص</span>
+                    </button>
+                    
+                    <button onclick="switchTab('clients')" id="nav-clients" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-kayan-textSoft hover:bg-white/5 transition-all text-right">
+                        <i class="fa-solid fa-users-gear w-5 text-center text-base"></i>
+                        <span class="font-semibold text-xs md:text-sm">العملاء والباكيدجات والماليات</span>
+                    </button>
+                    
+                    <button onclick="switchTab('videos')" id="nav-videos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-kayan-textSoft hover:bg-white/5 transition-all text-right">
+                        <i class="fa-solid fa-clapperboard w-5 text-center text-base"></i>
+                        <span class="font-semibold text-xs md:text-sm">التصوير والمونتاج والتسليم</span>
+                    </button>
+                    
+                    <button onclick="switchTab('reels')" id="nav-reels" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-kayan-textSoft hover:bg-white/5 transition-all text-right">
+                        <i class="fa-solid fa-film w-5 text-center text-base"></i>
+                        <span class="font-semibold text-xs md:text-sm">إدارة الريلزات (خارجي/شاشة)</span>
+                    </button>
+
+                    <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-kayan-textSoft hover:bg-white/5 transition-all text-right">
+                        <i class="fa-solid fa-sliders w-5 text-center text-base text-amber-400"></i>
+                        <span class="font-semibold text-xs md:text-sm">التحكم في الأسعار والباكيدجات</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Bottom Actions & DB Status -->
+            <div class="pt-3 mt-4 border-t border-kayan-border space-y-2">
+                <div class="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between text-[11px]">
+                    <span class="text-emerald-300 font-bold flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="dbSyncLabel">قاعدة البيانات محفوظة</span>
+                    </span>
+                    <i class="fa-solid fa-database text-emerald-400"></i>
+                </div>
+                <button onclick="exportAllToCSV()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-emerald-600/25 text-emerald-300 border border-emerald-500/25 text-xs font-bold transition-all">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>تصدير التقرير (Excel / CSV)</span>
+                </button>
+                <button onclick="exportBackupJSON()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-amber-500/20 text-amber-300 border border-amber-500/20 text-xs font-bold transition-all">
+                    <i class="fa-solid fa-download"></i>
+                    <span>نسخة احتياطية للداتا بيس</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-4 md:p-7 lg:p-8 max-w-full overflow-x-hidden">
+            
+            <!-- Top Header Bar -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-5 border-b border-kayan-border">
+                <div>
+                    <h2 id="pageTitle" class="text-2xl md:text-3xl font-extrabold text-white">لوحة القيادة والملخص التنفيذي</h2>
+                    <p id="pageSubtitle" class="text-sm text-kayan-textSoft mt-1">متابعة حية للشاشة التفاعلية، الريلز الخارجي، الكاميرات، درجات المونتاج، والمستحقات</p>
+                </div>
+                
+                <!-- Quick Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openClientModal()" class="kayan-gradient kayan-gradient-hover text-white px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 shadow-lg transition-all cursor-pointer">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>عميل / باكيدج جديد</span>
+                    </button>
+                    <button onclick="openVideoModal()" class="bg-[#5E1034] hover:bg-[#731540] text-white border border-orange-400/40 px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 transition-all cursor-pointer">
+                        <i class="fa-solid fa-video text-amber-400"></i>
+                        <span>تسجيل تصوير</span>
+                    </button>
+                    <button onclick="openReelModal()" class="bg-[#5E1034] hover:bg-[#731540] text-white border border-pink-400/40 px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 transition-all cursor-pointer">
+                        <i class="fa-solid fa-bolt text-pink-400"></i>
+                        <span>إضافة ريلزات</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Low Hours Alert Banner -->
+            <div id="lowHoursAlert" class="hidden mb-6 p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-orange-600/20 to-pink-600/20 border border-amber-400/40 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-amber-200 text-sm">تنبيه اقتراب انتهاء ساعات الباكيدج!</h4>
+                        <p id="lowHoursText" class="text-xs text-kayan-textSoft mt-0.5"></p>
+                    </div>
+                </div>
+                <button onclick="switchTab('clients')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-black font-bold text-xs shrink-0 hover:bg-amber-400 transition">
+                    مراجعة الباكيدجات
+                </button>
+            </div>
+
+            <!-- ==================== TAB 1: DASHBOARD ==================== -->
+            <section id="tab-dashboard" class="space-y-6">
+                <!-- KPI Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5">
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold text-kayan-textSoft">العملاء النشطين</p>
+                                <h3 id="kpiClients" class="text-3xl font-black text-white mt-2">0</h3>
+                                <span class="text-xs text-emerald-300 mt-1 inline-block"><i class="fa-solid fa-circle-check ml-1"></i>شاشة تفاعلية وريلز خارجي</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl kayan-gradient flex items-center justify-center text-white text-xl shadow-lg">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold text-kayan-textSoft">ساعات التصوير المتبقية</p>
+                                <h3 id="kpiRemainingHours" class="text-3xl font-black text-amber-400 mt-2">0 <span class="text-sm font-normal text-white">ساعة</span></h3>
+                                <span id="kpiHoursSub" class="text-xs text-kayan-textSoft mt-1 inline-block">من أصل 0 ساعة</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 text-xl">
+                                <i class="fa-solid fa-hourglass-half"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold text-kayan-textSoft">باقي مستحقات الباكيدجات</p>
+                                <h3 id="kpiRemainingMoney" class="text-3xl font-black text-pink-400 mt-2">0 <span class="text-sm font-normal text-white">ج.م</span></h3>
+                                <span id="kpiPaidMoneySub" class="text-xs text-emerald-300 mt-1 inline-block">تم تحصيل: 0 ج.م</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-pink-500/20 border border-pink-400/30 flex items-center justify-center text-pink-400 text-xl">
+                                <i class="fa-solid fa-wallet"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold text-kayan-textSoft">فيديوهات قيد المونتاج</p>
+                                <h3 id="kpiPendingVideos" class="text-3xl font-black text-orange-400 mt-2">0</h3>
+                                <span class="text-xs text-kayan-textSoft mt-1 inline-block">بانتظار الانتهاء والتسليم</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-400/30 flex items-center justify-center text-orange-400 text-xl">
+                                <i class="fa-solid fa-scissors"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold text-kayan-textSoft">الفيديوهات النهائية المسلمة</p>
+                                <h3 id="kpiDeliveredVideos" class="text-3xl font-black text-emerald-400 mt-2">0</h3>
+                                <span id="kpiTotalVideosSub" class="text-xs text-kayan-textSoft mt-1 inline-block">من إجمالي 0 فيديو</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 text-xl">
+                                <i class="fa-solid fa-circle-check"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold text-kayan-textSoft">مستحقات الريلزات المتبقية</p>
+                                <h3 id="kpiReelsRemainingMoney" class="text-3xl font-black text-white mt-2">0 <span class="text-sm font-normal text-kayan-textSoft">ج.م</span></h3>
+                                <span id="kpiReelsCountSub" class="text-xs text-amber-300 mt-1 inline-block">0 ريل متبقي للتسليم</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl kayan-gradient flex items-center justify-center text-white text-xl shadow-lg">
+                                <i class="fa-solid fa-clapperboard"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="glass-card rounded-2xl p-5 lg:col-span-2">
+                        <h3 class="font-bold text-base text-white flex items-center gap-2 mb-4">
+                            <i class="fa-solid fa-chart-column text-orange-400"></i>
+                            <span>الموقف المالي للعملاء (المدفوع مقابل المتبقي)</span>
+                        </h3>
+                        <div class="h-64 w-full">
+                            <canvas id="financialChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5">
+                        <h3 class="font-bold text-base text-white flex items-center gap-2 mb-4">
+                            <i class="fa-solid fa-camera text-pink-400"></i>
+                            <span>توزيع التصوير حسب الكاميرا والنوع</span>
+                        </h3>
+                        <div class="h-64 w-full flex items-center justify-center">
+                            <canvas id="cameraBreakdownChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Client Hours Progress & Recent Videos -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-base text-white flex items-center gap-2">
+                                <i class="fa-solid fa-clock text-amber-400"></i>
+                                <span>رصيد ساعات التصوير المتبقية لكل عميل</span>
+                            </h3>
+                            <button onclick="switchTab('clients')" class="text-xs text-amber-300 hover:underline">عرض الكل</button>
+                        </div>
+                        <div id="dashboardHoursList" class="space-y-3"></div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-base text-white flex items-center gap-2">
+                                <i class="fa-solid fa-film text-pink-400"></i>
+                                <span>آخر الفيديوهات المصورة ودرجة المونتاج</span>
+                            </h3>
+                            <button onclick="switchTab('videos')" class="text-xs text-amber-300 hover:underline">سجل التصوير</button>
+                        </div>
+                        <div id="dashboardRecentVideos" class="space-y-3"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 2: CLIENTS & PACKAGES ==================== -->
+            <section id="tab-clients" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card p-4 rounded-2xl">
+                    <div class="relative flex-1 max-w-md">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-3.5 text-kayan-textSoft/60 text-sm"></i>
+                        <input type="text" id="clientSearchInput" oninput="renderClients()" placeholder="ابحث باسم العميل، الباكيدج، أو الكاميرا..." class="kayan-input w-full pr-10 pl-4 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="clientCategoryFilter" onchange="renderClients()" class="kayan-input px-3.5 py-2.5 rounded-xl text-xs md:text-sm">
+                            <option value="all">كل أنواع التصوير</option>
+                            <option value="شاشة تفاعلية">تصوير شاشة تفاعلية</option>
+                            <option value="ريلز خارجي">تصوير ريلز خارجي</option>
+                            <option value="تصوير شامل / استوديو">تصوير شامل / استوديو</option>
+                        </select>
+                        <select id="clientPaymentFilter" onchange="renderClients()" class="kayan-input px-3.5 py-2.5 rounded-xl text-xs md:text-sm">
+                            <option value="all">جميع الحالات المالية</option>
+                            <option value="paid">تم الدفع بالكامل</option>
+                            <option value="partial">مدفوع جزئياً</option>
+                            <option value="unpaid">لم يتم الدفع</option>
+                        </select>
+                        <button onclick="openClientModal()" class="kayan-gradient kayan-gradient-hover text-white px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 shrink-0">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>إضافة عميل</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="clientsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+            </section>
+
+            <!-- ==================== TAB 3: SHOOTING & VIDEOS LOG ==================== -->
+            <section id="tab-videos" class="hidden space-y-6">
+                <div class="glass-card p-4 rounded-2xl space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="setVideoStatusFilter('all')" class="video-filter-btn active px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-pink-600 to-orange-500 text-white" data-status="all">الكل</button>
+                            <button onclick="setVideoStatusFilter('قيد المونتاج')" class="video-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 text-kayan-textSoft hover:bg-white/10" data-status="قيد المونتاج">قيد المونتاج</button>
+                            <button onclick="setVideoStatusFilter('جاهز للتسليم')" class="video-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 text-kayan-textSoft hover:bg-white/10" data-status="جاهز للتسليم">جاهز للتسليم</button>
+                            <button onclick="setVideoStatusFilter('تم التسليم')" class="video-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 text-kayan-textSoft hover:bg-white/10" data-status="تم التسليم">تم التسليم</button>
+                            <button onclick="setVideoStatusFilter('مؤجل')" class="video-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 text-kayan-textSoft hover:bg-white/10" data-status="مؤجل">مؤجل</button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <select id="videoClientFilter" onchange="renderVideos()" class="kayan-input px-3.5 py-2 rounded-xl text-xs md:text-sm">
+                                <option value="all">كل العملاء</option>
+                            </select>
+                            <div class="relative flex-1 sm:w-56">
+                                <i class="fa-solid fa-search absolute right-3 top-3 text-kayan-textSoft/60 text-xs"></i>
+                                <input type="text" id="videoSearchInput" oninput="renderVideos()" placeholder="اسم الفيديو، الكاميرا، النوع..." class="kayan-input w-full pr-9 pl-3 py-2 rounded-xl text-xs md:text-sm">
+                            </div>
+                            <button onclick="openVideoModal()" class="kayan-gradient kayan-gradient-hover text-white px-4 py-2 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>تسجيل فيديو</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-[#2B0315] text-amber-300 text-xs uppercase border-b border-kayan-border">
+                                    <th class="p-3.5 font-bold">العميل</th>
+                                    <th class="p-3.5 font-bold">نوع التصوير والكاميرا</th>
+                                    <th class="p-3.5 font-bold">الفيديو الخام وتاريخه</th>
+                                    <th class="p-3.5 font-bold text-center">المدة / الساعات</th>
+                                    <th class="p-3.5 font-bold">الفيديو النهائي والمونتاج</th>
+                                    <th class="p-3.5 font-bold text-center">حالة التسليم</th>
+                                    <th class="p-3.5 font-bold text-center">تاريخ التسليم</th>
+                                    <th class="p-3.5 font-bold text-center">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="videosTableBody" class="divide-y divide-kayan-border text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="videosEmptyState" class="hidden p-10 text-center text-kayan-textSoft">
+                        <i class="fa-solid fa-film text-4xl text-pink-500/40 mb-3"></i>
+                        <p class="font-bold">لا توجد فيديوهات مطابقة لخيارات البحث الحالية</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 4: REELS MANAGEMENT ==================== -->
+            <section id="tab-reels" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card p-4 rounded-2xl">
+                    <div>
+                        <h3 class="font-bold text-white text-base">إدارة باقات وطلبات الريلزات (تصوير خارجي / شاشة تفاعلية)</h3>
+                        <p class="text-xs text-kayan-textSoft">حساب تلقائي لسعر الريل حسب الكاميرا (iPhone 13 Pro Max أو كاميرا احترافية) ودرجة المونتاج مع إمكانية التعديل</p>
+                    </div>
+                    <button onclick="openReelModal()" class="kayan-gradient kayan-gradient-hover text-white px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>إضافة طلب ريلز جديد</span>
+                    </button>
+                </div>
+
+                <div id="reelsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+            </section>
+
+            <!-- ==================== TAB 5: PRICING, PACKAGES & USERS CONTROL ==================== -->
+            <section id="tab-settings" class="hidden space-y-6">
+                
+                <!-- 1. Cameras & Shooting Types Pricing Control -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Camera Rates Card -->
+                    <div class="glass-card rounded-2xl p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-kayan-border pb-3">
+                            <h3 class="font-extrabold text-base text-white flex items-center gap-2">
+                                <i class="fa-solid fa-camera-retro text-amber-400"></i>
+                                <span>تسعير الكاميرات والمعدات (لكل ساعة / ريل)</span>
+                            </h3>
+                            <span class="text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 font-bold">تحكم كامل في السعر</span>
+                        </div>
+                        <p class="text-xs text-kayan-textSoft">حدد السعر الأساسي لكل كاميرا؛ الكاميرا الاحترافية سعرها أعلى تلقائياً ويمكنك تعديل أي سعر في أي وقت:</p>
+                        
+                        <div class="space-y-3">
+                            <div class="p-3.5 rounded-xl bg-[#280213] border border-kayan-border flex items-center justify-between gap-4">
+                                <div>
+                                    <span class="font-extrabold text-sm text-white block"><i class="fa-solid fa-mobile-screen-button text-pink-400 ml-1.5"></i>آيفون 13 برو ماكس (iPhone 13 Pro Max)</span>
+                                    <span class="text-[11px] text-kayan-textSoft">تصوير 4K سينمائي مرن للريلز والشاشة التفاعلية</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <input type="number" id="priceCamIphone" min="0" class="kayan-input w-28 px-3 py-2 rounded-xl text-sm font-black text-amber-300 text-center">
+                                    <span class="text-xs text-kayan-textSoft">ج.م</span>
+                                </div>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-[#280213] border border-orange-500/40 flex items-center justify-between gap-4">
+                                <div>
+                                    <span class="font-extrabold text-sm text-white block"><i class="fa-solid fa-video text-amber-400 ml-1.5"></i>كاميرا احترافية (Professional Camera)</span>
+                                    <span class="text-[11px] text-amber-300/90">عدسات احترافية وإضاءة ستوديو (فئة أعلى سعراً)</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <input type="number" id="priceCamPro" min="0" class="kayan-input w-28 px-3 py-2 rounded-xl text-sm font-black text-pink-400 text-center">
+                                    <span class="text-xs text-kayan-textSoft">ج.م</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-kayan-border space-y-3">
+                            <h4 class="text-xs font-extrabold text-amber-300">إضافة تسعير نوع التصوير (ساعة / سيشن):</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div class="p-3 rounded-xl bg-[#280213] border border-kayan-border">
+                                    <label class="text-[11px] font-bold text-kayan-textSoft block mb-1">تصوير شاشة تفاعلية</label>
+                                    <input type="number" id="priceTypeInteractive" min="0" class="kayan-input w-full px-2.5 py-1.5 rounded-lg text-sm font-bold text-white">
+                                </div>
+                                <div class="p-3 rounded-xl bg-[#280213] border border-kayan-border">
+                                    <label class="text-[11px] font-bold text-kayan-textSoft block mb-1">تصوير ريلز خارجي</label>
+                                    <input type="number" id="priceTypeOutdoor" min="0" class="kayan-input w-full px-2.5 py-1.5 rounded-lg text-sm font-bold text-white">
+                                </div>
+                                <div class="p-3 rounded-xl bg-[#280213] border border-kayan-border">
+                                    <label class="text-[11px] font-bold text-kayan-textSoft block mb-1">تصوير استوديو / داخلي</label>
+                                    <input type="number" id="priceTypeStudio" min="0" class="kayan-input w-full px-2.5 py-1.5 rounded-lg text-sm font-bold text-white">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="savePricingSettings()" class="w-full kayan-gradient kayan-gradient-hover text-white py-2.5 rounded-xl font-bold text-sm shadow-lg transition cursor-pointer">
+                            <i class="fa-solid fa-floppy-disk ml-1.5"></i>حفظ أسعار الكاميرات وأنواع التصوير
+                        </button>
+                    </div>
+
+                    <!-- Editing Grades (درجات المونتاج) Card -->
+                    <div class="glass-card rounded-2xl p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-kayan-border pb-3">
+                            <h3 class="font-extrabold text-base text-white flex items-center gap-2">
+                                <i class="fa-solid fa-wand-magic-sparkles text-pink-400"></i>
+                                <span>درجات المونتاج وأسعارها</span>
+                            </h3>
+                            <span class="text-[11px] px-2.5 py-1 rounded-full bg-pink-500/15 text-pink-300 font-bold">4 درجات مونتاج</span>
+                        </div>
+                        <p class="text-xs text-kayan-textSoft">اختر وعدّل سعر كل درجة مونتاج (يُضاف السعر تلقائياً عند اختيار الدرجة للفيديو أو الريلز):</p>
+
+                        <div id="editingGradesContainer" class="space-y-2.5">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <button onclick="saveEditingGrades()" class="w-full kayan-gradient kayan-gradient-hover text-white py-2.5 rounded-xl font-bold text-sm shadow-lg transition cursor-pointer">
+                            <i class="fa-solid fa-floppy-disk ml-1.5"></i>حفظ أسعار درجات المونتاج
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Packages Management for Each Category (باكيدجات لكل بند) -->
+                <div class="glass-card rounded-2xl p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-kayan-border pb-4">
+                        <div>
+                            <h3 class="font-extrabold text-lg text-white flex items-center gap-2">
+                                <i class="fa-solid fa-box-open text-amber-400"></i>
+                                <span>إدارة الباكيدجات لكل بند (شاشة تفاعلية • ريلز خارجي • شامل)</span>
+                            </h3>
+                            <p class="text-xs text-kayan-textSoft mt-0.5">أنشئ باكيدجات جاهزة لكل نوع تصوير وكاميرا ودرجة مونتاج بسعر مخصص</p>
+                        </div>
+                        <button onclick="openPackagePresetModal()" class="kayan-gradient kayan-gradient-hover text-white px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 self-start">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>إضافة باكيدج جديد للقائمة</span>
+                        </button>
+                    </div>
+
+                    <div id="packagesPresetsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- 3. Users & Passwords Management (المدير ومهند) -->
+                <div class="glass-card rounded-2xl p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-kayan-border pb-3">
+                        <div>
+                            <h3 class="font-extrabold text-lg text-white flex items-center gap-2">
+                                <i class="fa-solid fa-user-lock text-emerald-400"></i>
+                                <span>إدارة حسابات الدخول وكلمات المرور (أنت ومهند)</span>
+                            </h3>
+                            <p class="text-xs text-kayan-textSoft mt-0.5">تعديل اسم المستخدم أو كلمة المرور لكل حساب</p>
+                        </div>
+                    </div>
+
+                    <div id="usersManagementGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- 1. Add/Edit Client Modal -->
+    <div id="clientModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-[#38041B] border border-orange-500/30 rounded-2xl w-full max-w-2xl p-6 shadow-2xl relative my-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-kayan-border">
+                <h3 id="clientModalTitle" class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus text-amber-400"></i>
+                    <span>إضافة عميل وباكيدج جديد</span>
+                </h3>
+                <button onclick="closeModal('clientModal')" class="text-kayan-textSoft hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <form id="clientForm" onsubmit="saveClient(event)" class="space-y-4 mt-4">
+                <input type="hidden" id="clientId">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">اسم العميل / البراند *</label>
+                        <input type="text" id="clientName" required placeholder="مثال: أكاديمية النخبة، مطعم السلطان..." class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">اختر باكيدج جاهز (تعبئة تلقائية للسعر)</label>
+                        <select id="clientPresetSelect" onchange="applyPresetToClientForm()" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                            <option value="">-- تخصيص يدوي أو اختر باكيدج --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">بند / نوع التصوير *</label>
+                        <select id="clientShootingCategory" onchange="recalcClientSuggestedPrice()" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                            <option value="شاشة تفاعلية">تصوير شاشة تفاعلية</option>
+                            <option value="ريلز خارجي">تصوير ريلز خارجي</option>
+                            <option value="تصوير شامل / استوديو">تصوير شامل / استوديو</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">نوع الكاميرا *</label>
+                        <select id="clientCameraType" onchange="recalcClientSuggestedPrice()" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                            <option value="iPhone 13 Pro Max">آيفون 13 برو ماكس (iPhone 13 Pro Max)</option>
+                            <option value="كاميرا احترافية">كاميرا احترافية (Professional Camera)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">درجة المونتاج *</label>
+                        <select id="clientEditingGrade" onchange="recalcClientSuggestedPrice()" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">اسم الباكيدج *</label>
+                        <input type="text" id="clientPackage" required placeholder="مثال: باكيدج شاشة تفاعلية 10 ساعات" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">إجمالي ساعات التصوير في الباكيدج *</label>
+                        <input type="number" step="0.5" min="0" id="clientTotalHours" oninput="recalcClientSuggestedPrice()" required placeholder="مثال: 10" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-xs font-bold text-kayan-textSoft">إجمالي قيمة الباكيدج (ج.م) *</label>
+                            <button type="button" onclick="recalcClientSuggestedPrice(true)" class="text-[11px] text-amber-300 hover:underline">حساب السعر المقترح</button>
+                        </div>
+                        <input type="number" min="0" id="clientTotalPrice" required placeholder="مثال: 15000" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-amber-300">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">المبلغ المدفوع حتى الآن (ج.م) *</label>
+                        <input type="number" min="0" id="clientPaidAmount" required placeholder="مثال: 10000" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-emerald-300">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-kayan-border">
+                    <button type="button" onclick="closeModal('clientModal')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-kayan-textSoft text-sm font-bold">إلغاء</button>
+                    <button type="submit" class="kayan-gradient kayan-gradient-hover text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg">حفظ بيانات العميل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Quick Payment Modal -->
+    <div id="paymentModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#38041B] border border-emerald-500/30 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-kayan-border">
+                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-hand-holding-dollar text-emerald-400"></i>
+                    <span>تسجيل دفعة مالية</span>
+                </h3>
+                <button onclick="closeModal('paymentModal')" class="text-kayan-textSoft hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitQuickPayment(event)" class="space-y-4 mt-4">
+                <input type="hidden" id="payTargetType">
+                <input type="hidden" id="payTargetId">
+                <div class="p-3.5 rounded-xl bg-[#280213] border border-kayan-border">
+                    <p id="payTargetName" class="font-bold text-white text-sm"></p>
+                    <p id="payRemainingInfo" class="text-xs text-amber-300 mt-1"></p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">قيمة الدفعة الجديدة (ج.م) *</label>
+                    <input type="number" min="1" id="payNewAmount" required class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-base font-bold text-emerald-300">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('paymentModal')" class="px-4 py-2 rounded-xl bg-white/5 text-kayan-textSoft text-sm font-bold">إلغاء</button>
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl text-sm font-bold">تأكيد التحصيل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Add/Edit Video Shooting Modal -->
+    <div id="videoModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-[#38041B] border border-orange-500/30 rounded-2xl w-full max-w-2xl p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-kayan-border">
+                <h3 id="videoModalTitle" class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-clapperboard text-pink-400"></i>
+                    <span>تسجيل فيديو / يوم تصوير جديد</span>
+                </h3>
+                <button onclick="closeModal('videoModal')" class="text-kayan-textSoft hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <form id="videoForm" onsubmit="saveVideo(event)" class="space-y-4 mt-4">
+                <input type="hidden" id="videoId">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">العميل *</label>
+                        <select id="videoClientId" required class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">ساعات التصوير المحتسبة من الباكيدج *</label>
+                        <input type="number" step="0.25" min="0" id="videoHoursUsed" required placeholder="مثال: 2.5" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                </div>
+
+                <!-- Shooting Type, Camera & Editing Grade -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">نوع التصوير *</label>
+                        <select id="videoShootType" class="kayan-input w-full px-3 py-2 rounded-xl text-xs md:text-sm">
+                            <option value="شاشة تفاعلية">تصوير شاشة تفاعلية</option>
+                            <option value="تصوير خارجي">تصوير خارجي</option>
+                            <option value="استوديو / داخلي">تصوير استوديو / داخلي</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">الكاميرا المستخدمة *</label>
+                        <select id="videoCameraType" class="kayan-input w-full px-3 py-2 rounded-xl text-xs md:text-sm">
+                            <option value="iPhone 13 Pro Max">آيفون 13 برو ماكس</option>
+                            <option value="كاميرا احترافية">كاميرا احترافية</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">درجة المونتاج *</label>
+                        <select id="videoEditingGrade" class="kayan-input w-full px-3 py-2 rounded-xl text-xs md:text-sm"></select>
+                    </div>
+                </div>
+
+                <!-- Raw Video Section -->
+                <div class="p-3.5 rounded-xl bg-[#280213]/80 border border-kayan-border space-y-3">
+                    <h4 class="text-xs font-extrabold text-amber-300 uppercase tracking-wider"><i class="fa-solid fa-camera ml-1"></i> بيانات التصوير الخام (قبل المونتاج)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-1">
+                            <label class="block text-xs font-bold text-kayan-textSoft mb-1">اسم الفيديو الخام *</label>
+                            <input type="text" id="videoRawName" required placeholder="RAW_Screen_01" class="kayan-input w-full px-3 py-2 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-kayan-textSoft mb-1">تاريخ التصوير *</label>
+                            <input type="date" id="videoShootDate" required class="kayan-input w-full px-3 py-2 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-kayan-textSoft mb-1">مدة الفيديو الخام (دقيقة) *</label>
+                            <input type="number" min="1" id="videoRawDuration" required placeholder="مثال: 45" class="kayan-input w-full px-3 py-2 rounded-xl text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Final Video & Delivery Section -->
+                <div class="p-3.5 rounded-xl bg-[#280213]/80 border border-kayan-border space-y-3">
+                    <h4 class="text-xs font-extrabold text-pink-400 uppercase tracking-wider"><i class="fa-solid fa-wand-magic-sparkles ml-1"></i> بيانات المونتاج والتسليم النهائي</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-kayan-textSoft mb-1">اسم الفيديو النهائي</label>
+                            <input type="text" id="videoFinalName" placeholder="درس الفيزياء - شاشة تفاعلية نهائي" class="kayan-input w-full px-3 py-2 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-kayan-textSoft mb-1">تاريخ الانتهاء من المونتاج</label>
+                            <input type="date" id="videoEditEndDate" class="kayan-input w-full px-3 py-2 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-kayan-textSoft mb-1">حالة التسليم *</label>
+                            <select id="videoDeliveryStatus" class="kayan-input w-full px-3 py-2 rounded-xl text-sm">
+                                <option value="قيد المونتاج">قيد المونتاج</option>
+                                <option value="جاهز للتسليم">جاهز للتسليم</option>
+                                <option value="تم التسليم">تم التسليم</option>
+                                <option value="مؤجل">مؤجل</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-kayan-textSoft mb-1">تاريخ التسليم الفعلي</label>
+                            <input type="date" id="videoDeliveryDate" class="kayan-input w-full px-3 py-2 rounded-xl text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-3 border-t border-kayan-border">
+                    <button type="button" onclick="closeModal('videoModal')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-kayan-textSoft text-sm font-bold">إلغاء</button>
+                    <button type="submit" class="kayan-gradient kayan-gradient-hover text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg">حفظ سجل الفيديو</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. Add/Edit Reels Modal -->
+    <div id="reelModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-[#38041B] border border-pink-500/30 rounded-2xl w-full max-w-xl p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-kayan-border">
+                <h3 id="reelModalTitle" class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-pink-400"></i>
+                    <span>إضافة / تعديل طلب ريلزات</span>
+                </h3>
+                <button onclick="closeModal('reelModal')" class="text-kayan-textSoft hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <form id="reelForm" onsubmit="saveReel(event)" class="space-y-4 mt-4">
+                <input type="hidden" id="reelId">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">العميل *</label>
+                        <select id="reelClientId" required class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">مكان / نوع تصوير الريلز *</label>
+                        <select id="reelShootLocation" onchange="autoCalcReelUnitPrice()" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                            <option value="تصوير خارجي">تصوير ريلز خارجي (Outdoor)</option>
+                            <option value="شاشة تفاعلية">تصوير شاشة تفاعلية</option>
+                            <option value="استوديو / داخلي">تصوير داخلي / استوديو</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">الكاميرا المستخدمة (تؤثر في السعر) *</label>
+                        <select id="reelCameraType" onchange="autoCalcReelUnitPrice()" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                            <option value="iPhone 13 Pro Max">آيفون 13 برو ماكس (iPhone 13 Pro Max)</option>
+                            <option value="كاميرا احترافية">كاميرا احترافية (Professional Camera)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">درجة المونتاج *</label>
+                        <select id="reelEditingGrade" onchange="autoCalcReelUnitPrice()" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">عدد الريلزات المطلوبة *</label>
+                        <input type="number" min="1" id="reelCount" oninput="updateReelPreviewCalc()" required placeholder="مثال: 10" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-xs font-bold text-kayan-textSoft">سعر الريل الواحد (قابل للتعديل) *</label>
+                            <button type="button" onclick="autoCalcReelUnitPrice()" class="text-[10px] text-amber-300 hover:underline">تحديث من التسعيرة</button>
+                        </div>
+                        <input type="number" min="0" id="reelUnitPrice" oninput="updateReelPreviewCalc()" required placeholder="مثال: 800" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-amber-300">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">عدد الريلزات المسلمة *</label>
+                        <input type="number" min="0" id="reelDeliveredCount" required value="0" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1.5">المبلغ المدفوع (ج.م) *</label>
+                        <input type="number" min="0" id="reelPaidAmount" oninput="updateReelPreviewCalc()" required value="0" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-emerald-300">
+                    </div>
+                </div>
+
+                <!-- Live Calculation Box -->
+                <div class="p-3.5 rounded-xl bg-[#280213] border border-orange-500/25 flex items-center justify-between text-xs">
+                    <div>
+                        <span class="text-kayan-textSoft block">الإجمالي الكلي:</span>
+                        <span id="reelCalcTotal" class="text-base font-black text-white">0 ج.م</span>
+                    </div>
+                    <div class="text-left">
+                        <span class="text-kayan-textSoft block">المتبقي عليه:</span>
+                        <span id="reelCalcRemaining" class="text-base font-black text-amber-400">0 ج.م</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-3 border-t border-kayan-border">
+                    <button type="button" onclick="closeModal('reelModal')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-kayan-textSoft text-sm font-bold">إلغاء</button>
+                    <button type="submit" class="kayan-gradient kayan-gradient-hover text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg">حفظ الريلزات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. Add/Edit Package Preset Modal -->
+    <div id="packagePresetModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#38041B] border border-amber-500/30 rounded-2xl w-full max-w-lg p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-kayan-border">
+                <h3 id="pkgPresetModalTitle" class="text-lg font-extrabold text-white">إضافة باكيدج جديد للقائمة</h3>
+                <button onclick="closeModal('packagePresetModal')" class="text-kayan-textSoft hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="savePackagePreset(event)" class="space-y-4 mt-4">
+                <input type="hidden" id="pkgPresetId">
+                <div>
+                    <label class="block text-xs font-bold text-kayan-textSoft mb-1">اسم الباكيدج *</label>
+                    <input type="text" id="pkgPresetName" required placeholder="مثال: باكيدج شاشة تفاعلية VIP - كاميرا احترافية" class="kayan-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1">البند / نوع التصوير *</label>
+                        <select id="pkgPresetCategory" class="kayan-input w-full px-3 py-2.5 rounded-xl text-sm">
+                            <option value="شاشة تفاعلية">تصوير شاشة تفاعلية</option>
+                            <option value="ريلز خارجي">تصوير ريلز خارجي</option>
+                            <option value="تصوير شامل / استوديو">تصوير شامل / استوديو</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1">نوع الكاميرا *</label>
+                        <select id="pkgPresetCamera" class="kayan-input w-full px-3 py-2.5 rounded-xl text-sm">
+                            <option value="iPhone 13 Pro Max">آيفون 13 برو ماكس</option>
+                            <option value="كاميرا احترافية">كاميرا احترافية</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1">درجة المونتاج *</label>
+                        <select id="pkgPresetGrade" class="kayan-input w-full px-3 py-2.5 rounded-xl text-xs"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1">عدد الساعات *</label>
+                        <input type="number" step="0.5" min="0" id="pkgPresetHours" required placeholder="10" class="kayan-input w-full px-3 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-kayan-textSoft mb-1">سعر الباكيدج (ج.م) *</label>
+                        <input type="number" min="0" id="pkgPresetPrice" required placeholder="12000" class="kayan-input w-full px-3 py-2.5 rounded-xl text-sm font-bold text-amber-300">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-kayan-border">
+                    <button type="button" onclick="closeModal('packagePresetModal')" class="px-4 py-2 rounded-xl bg-white/5 text-kayan-textSoft text-sm font-bold">إلغاء</button>
+                    <button type="submit" class="kayan-gradient text-white px-5 py-2 rounded-xl text-sm font-bold">حفظ الباكيدج</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2.5"></div>
+
+    <script>
+        // ==================== STATE & DATABASE ====================
+        const STORAGE_KEY = 'kayan_media_system_v2';
+        const SESSION_KEY = 'kayan_media_active_user';
+
+        const defaultData = {
+            users: [
+                { id: 'u_admin', username: 'admin', password: '1234', displayName: 'المدير العام (Admin)', role: 'صلاحيات إدارة كاملة' },
+                { id: 'u_mohannad', username: 'مهند', password: '1234', displayName: 'مهند (شريك الإدارة)', role: 'إدارة الإنتاج والعملاء' }
+            ],
+            pricing: {
+                cameras: {
+                    'iPhone 13 Pro Max': 500,
+                    'كاميرا احترافية': 1100
+                },
+                shootTypes: {
+                    'شاشة تفاعلية': 400,
+                    'تصوير خارجي': 600,
+                    'ريلز خارجي': 600,
+                    'استوديو / داخلي': 500,
+                    'تصوير شامل / استوديو': 500
+                },
+                editingGrades: [
+                    { id: 'g1', name: 'الدرجة الأولى: مونتاج أساسي (قص وتلوين)', price: 300, desc: 'قص وتجميع احترافي، تصحيح ألوان أساسي، وموسيقى خلفية' },
+                    { id: 'g2', name: 'الدرجة الثانية: مونتاج احترافي (Pro + Captions)', price: 550, desc: 'انتقالات احترافية، كتابة نصوص متحركة (Captions)، ومؤثرات صوتية' },
+                    { id: 'g3', name: 'الدرجة الثالثة: موشن جرافيك وريلز فيرال (Viral)', price: 900, desc: 'تحريك نصوص ديناميكي، B-Roll، جرافيك وتأثيرات بصرية متقدمة' },
+                    { id: 'g4', name: 'الدرجة الرابعة: مونتاج سينمائي VIP', price: 1500, desc: 'تلوين سينمائي متقدم، هندسة صوتية كاملة، وجرافيك مخصص بالكامل' }
+                ]
+            },
+            packagePresets: [
+                { id: 'pkg1', name: 'باكيدج شاشة تفاعلية - آيفون 13 برو ماكس (10 ساعات)', category: 'شاشة تفاعلية', camera: 'iPhone 13 Pro Max', gradeId: 'g1', hours: 10, price: 9500 },
+                { id: 'pkg2', name: 'باكيدج شاشة تفاعلية VIP - كاميرا احترافية (12 ساعة)', category: 'شاشة تفاعلية', camera: 'كاميرا احترافية', gradeId: 'g2', hours: 12, price: 18500 },
+                { id: 'pkg3', name: 'باكيدج ريلز خارجي - آيفون 13 برو ماكس (8 ساعات)', category: 'ريلز خارجي', camera: 'iPhone 13 Pro Max', gradeId: 'g3', hours: 8, price: 11000 },
+                { id: 'pkg4', name: 'باكيدج ريلز خارجي سينمائي - كاميرا احترافية (10 ساعات)', category: 'ريلز خارجي', camera: 'كاميرا احترافية', gradeId: 'g4', hours: 10, price: 21000 },
+                { id: 'pkg5', name: 'باكيدج تصوير شامل واستوديو (15 ساعة)', category: 'تصوير شامل / استوديو', camera: 'كاميرا احترافية', gradeId: 'g2', hours: 15, price: 24000 }
+            ],
+            clients: [
+                { id: 'c1', name: 'أكاديمية النخبة التعليمية', shootingCategory: 'شاشة تفاعلية', cameraType: 'كاميرا احترافية', editingGradeId: 'g2', packageName: 'باكيدج شاشة تفاعلية VIP (12 ساعة)', totalHours: 12, totalPrice: 18500, paidAmount: 18500, addedBy: 'المدير العام (Admin)' },
+                { id: 'c2', name: 'مطاعم قصر الشام', shootingCategory: 'ريلز خارجي', cameraType: 'iPhone 13 Pro Max', editingGradeId: 'g3', packageName: 'باكيدج ريلز خارجي - آيفون 13 برو ماكس', totalHours: 8, totalPrice: 11000, paidAmount: 7000, addedBy: 'مهند (شريك الإدارة)' },
+                { id: 'c3', name: 'عيادات رويال دنتال', shootingCategory: 'ريلز خارجي', cameraType: 'كاميرا احترافية', editingGradeId: 'g4', packageName: 'باكيدج ريلز خارجي سينمائي', totalHours: 10, totalPrice: 21000, paidAmount: 10500, addedBy: 'المدير العام (Admin)' },
+                { id: 'c4', name: 'مستر أحمد كمال - فيزياء', shootingCategory: 'شاشة تفاعلية', cameraType: 'iPhone 13 Pro Max', editingGradeId: 'g1', packageName: 'باكيدج شاشة تفاعلية (10 ساعات)', totalHours: 10, totalPrice: 9500, paidAmount: 0, addedBy: 'مهند (شريك الإدارة)' }
+            ],
+            videos: [
+                { id: 'v1', clientId: 'c1', shootType: 'شاشة تفاعلية', cameraType: 'كاميرا احترافية', editingGradeId: 'g2', rawName: 'محاضرة_الكيمياء_شاشة_01', shootDate: '2026-12-02', rawDuration: 85, hoursUsed: 4, finalName: 'الحصة الأولى - شرح تفاعلي 4K', editEndDate: '2026-12-05', status: 'تم التسليم', deliveryDate: '2026-12-06', addedBy: 'المدير العام (Admin)' },
+                { id: 'v2', clientId: 'c2', shootType: 'تصوير خارجي', cameraType: 'iPhone 13 Pro Max', editingGradeId: 'g3', rawName: 'جولة_فرع_الشيخ_زايد_خام', shootDate: '2026-12-06', rawDuration: 45, hoursUsed: 3, finalName: 'ريلز افتتاح الفرع الجديد - فيرال', editEndDate: '2026-12-09', status: 'جاهز للتسليم', deliveryDate: '', addedBy: 'مهند (شريك الإدارة)' },
+                { id: 'v3', clientId: 'c3', shootType: 'تصوير خارجي', cameraType: 'كاميرا احترافية', editingGradeId: 'g4', rawName: 'حالة_ابتسامة_هوليود_خام', shootDate: '2026-12-08', rawDuration: 60, hoursUsed: 4.5, finalName: 'برومو سينمائي تجميل الأسنان', editEndDate: '2026-12-12', status: 'قيد المونتاج', deliveryDate: '', addedBy: 'المدير العام (Admin)' },
+                { id: 'v4', clientId: 'c4', shootType: 'شاشة تفاعلية', cameraType: 'iPhone 13 Pro Max', editingGradeId: 'g1', rawName: 'مراجعة_ليلة_الامتحان_شاشة', shootDate: '2026-12-10', rawDuration: 110, hoursUsed: 5, finalName: 'ملخص الفصل الأول شاشة تفاعلية', editEndDate: '2026-12-13', status: 'قيد المونتاج', deliveryDate: '', addedBy: 'مهند (شريك الإدارة)' }
+            ],
+            reels: [
+                { id: 'r1', clientId: 'c2', shootLocation: 'تصوير خارجي', cameraType: 'iPhone 13 Pro Max', editingGradeId: 'g3', count: 10, unitPrice: 1100, paidAmount: 11000, deliveredCount: 7, addedBy: 'مهند (شريك الإدارة)' },
+                { id: 'r2', clientId: 'c3', shootLocation: 'تصوير خارجي', cameraType: 'كاميرا احترافية', editingGradeId: 'g4', count: 6, unitPrice: 2200, paidAmount: 6600, deliveredCount: 3, addedBy: 'المدير العام (Admin)' },
+                { id: 'r3', clientId: 'c1', shootLocation: 'شاشة تفاعلية', cameraType: 'كاميرا احترافية', editingGradeId: 'g2', count: 8, unitPrice: 1350, paidAmount: 5000, deliveredCount: 4, addedBy: 'المدير العام (Admin)' }
+            ]
+        };
+
+        let appData = loadData();
+        let currentUser = null;
+        let currentTab = 'dashboard';
+        let currentVideoFilter = 'all';
+        let financialChartInstance = null;
+        let cameraChartInstance = null;
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    return {
+                        ...defaultData,
+                        ...parsed,
+                        pricing: { ...defaultData.pricing, ...(parsed.pricing || {}) }
+                    };
+                }
+            } catch (e) {
+                console.error('Error loading local database:', e);
+            }
+            return JSON.parse(JSON.stringify(defaultData));
+        }
+
+        function saveData(skipCloud = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                if (!skipCloud && window.firebaseBridge && window.firebaseBridge.enabled) {
+                    window.firebaseBridge.save(appData);
+                    document.getElementById('dbSyncLabel').textContent = 'متصل ومزامن سحابياً';
+                }
+            } catch (e) {
+                console.error('Error saving database:', e);
+            }
+            refreshAllUI();
+        }
+
+        // ==================== AUTHENTICATION (LOGIN / LOGOUT) ====================
+        function checkSession() {
+            try {
+                const savedUser = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+                if (savedUser) {
+                    const parsedUser = JSON.parse(savedUser);
+                    const validUser = appData.users.find(u => u.id === parsedUser.id);
+                    if (validUser) {
+                        currentUser = validUser;
+                        enterAppShell();
+                        return;
+                    }
+                }
+            } catch (e) {}
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('appShell').classList.add('hidden');
+        }
+
+        function quickFillLogin(username) {
+            const user = appData.users.find(u => u.username === username);
+            if (user) {
+                document.getElementById('loginUsername').value = user.username;
+                document.getElementById('loginPassword').value = user.password;
+                document.getElementById('loginErrorBox').classList.add('hidden');
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const uname = document.getElementById('loginUsername').value.trim().toLowerCase();
+            const pass = document.getElementById('loginPassword').value.trim();
+
+            const matchedUser = appData.users.find(u => 
+                (u.username.toLowerCase() === uname || (uname === 'mohannad' && u.username === 'مهند')) && 
+                u.password === pass
+            );
+
+            if (matchedUser) {
+                currentUser = matchedUser;
+                localStorage.setItem(SESSION_KEY, JSON.stringify(matchedUser));
+                document.getElementById('loginErrorBox').classList.add('hidden');
+                enterAppShell();
+                showToast(`مرحباً بك يا ${matchedUser.displayName} في سستم KAYAN Media`);
+            } else {
+                document.getElementById('loginErrorBox').classList.remove('hidden');
+            }
+        }
+
+        function enterAppShell() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appShell').classList.remove('hidden');
+            document.getElementById('appShell').classList.add('flex');
+
+            if (currentUser) {
+                document.getElementById('sidebarUserName').textContent = currentUser.displayName;
+                document.getElementById('sidebarUserRole').textContent = currentUser.role;
+                document.getElementById('mobileUserBadge').textContent = currentUser.displayName;
+            }
+            refreshAllUI();
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
+            sessionStorage.removeItem(SESSION_KEY);
+            document.getElementById('appShell').classList.add('hidden');
+            document.getElementById('appShell').classList.remove('flex');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('loginPassword').value = '';
+        }
+
+        // ==================== HELPER FUNCTIONS ====================
+        function getClientUsedHours(clientId) {
+            return appData.videos
+                .filter(v => v.clientId === clientId)
+                .reduce((sum, v) => sum + (parseFloat(v.hoursUsed) || 0), 0);
+        }
+
+        function getClientName(clientId) {
+            const c = appData.clients.find(item => item.id === clientId);
+            return c ? c.name : 'عميل محذوف';
+        }
+
+        function getGradeName(gradeId) {
+            const g = appData.pricing.editingGrades.find(item => item.id === gradeId);
+            return g ? g.name : 'مونتاج أساسي';
+        }
+
+        function getGradePrice(gradeId) {
+            const g = appData.pricing.editingGrades.find(item => item.id === gradeId);
+            return g ? (Number(g.price) || 0) : 0;
+        }
+
+        function formatCurrency(num) {
+            return Number(num || 0).toLocaleString('ar-EG');
+        }
+
+        function getCameraBadge(cam) {
+            if (cam === 'كاميرا احترافية') {
+                return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 inline-flex items-center gap-1"><i class="fa-solid fa-video"></i>كاميرا احترافية</span>`;
+            }
+            return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-pink-500/20 text-pink-300 border border-pink-400/30 inline-flex items-center gap-1"><i class="fa-solid fa-mobile-screen-button"></i>iPhone 13 Pro Max</span>`;
+        }
+
+        function getShootTypeBadge(type) {
+            if (type === 'شاشة تفاعلية') {
+                return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-500/25 text-purple-200 border border-purple-400/30 inline-flex items-center gap-1"><i class="fa-solid fa-tv"></i>شاشة تفاعلية</span>`;
+            }
+            if (type && type.includes('خارجي')) {
+                return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-orange-500/25 text-orange-200 border border-orange-400/30 inline-flex items-center gap-1"><i class="fa-solid fa-sun"></i>${type}</span>`;
+            }
+            return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white/10 text-white inline-flex items-center gap-1"><i class="fa-solid fa-camera"></i>${type || 'تصوير عام'}</span>`;
+        }
+
+        // ==================== NAVIGATION & UI REFRESH ====================
+        function switchTab(tabName) {
+            currentTab = tabName;
+            
+            ['dashboard', 'clients', 'videos', 'reels', 'settings'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${t}`);
+                if (navBtn) navBtn.classList.remove('active');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const titles = {
+                dashboard: ['لوحة القيادة والملخص التنفيذي', 'متابعة حية للشاشة التفاعلية، الريلز الخارجي، الكاميرات، درجات المونتاج، والمستحقات'],
+                clients: ['إدارة العملاء والباكيدجات والماليات', 'تحكم كامل في أرصدة ساعات التصوير، نوع الكاميرا، والمدفوعات المتبقية'],
+                videos: ['سجل التصوير والمونتاج والتسليم', 'تتبع الشاشة التفاعلية والتصوير الخارجي، الكاميرا، ودرجة المونتاج لكل فيديو'],
+                reels: ['إدارة باقات وطلبات الريلزات (Reels)', 'تسعير مرن حسب الكاميرا (آيفون 13 برو ماكس / كاميرا احترافية) ودرجة المونتاج'],
+                settings: ['التحكم في الأسعار والباكيدجات والمستخدمين', 'تعديل أسعار الكاميرات، درجات المونتاج، إضافة باكيدجات لكل بند، وإدارة حسابك وحساب مهند']
+            };
+            document.getElementById('pageTitle').textContent = titles[tabName][0];
+            document.getElementById('pageSubtitle').textContent = titles[tabName][1];
+
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar.classList.contains('translate-x-full') && window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+
+            refreshAllUI();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function refreshAllUI() {
+            populateAllDropdowns();
+            checkLowHoursAlert();
+            renderDashboard();
+            renderClients();
+            renderVideos();
+            renderReels();
+            renderSettingsTab();
+        }
+
+        function populateAllDropdowns() {
+            const clientOptions = appData.clients.map(c => `<option value="${c.id}">${c.name} (${c.shootingCategory || 'باكيدج'})</option>`).join('');
+            const gradeOptions = appData.pricing.editingGrades.map(g => `<option value="${g.id}">${g.name} (+${formatCurrency(g.price)} ج.م)</option>`).join('');
+            const presetOptions = `<option value="">-- تخصيص يدوي أو اختر باكيدج جاهز --</option>` + 
+                appData.packagePresets.map(p => `<option value="${p.id}">[${p.category}] ${p.name} - ${formatCurrency(p.price)} ج.م</option>`).join('');
+
+            ['videoClientId', 'reelClientId'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = clientOptions;
+            });
+
+            ['clientEditingGrade', 'videoEditingGrade', 'reelEditingGrade', 'pkgPresetGrade'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = gradeOptions;
+            });
+
+            const presetSelect = document.getElementById('clientPresetSelect');
+            if (presetSelect) presetSelect.innerHTML = presetOptions;
+
+            const videoFilterSelect = document.getElementById('videoClientFilter');
+            if (videoFilterSelect) {
+                const prev = videoFilterSelect.value;
+                videoFilterSelect.innerHTML = `<option value="all">كل العملاء</option>` + appData.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                videoFilterSelect.value = prev || 'all';
+            }
+        }
+
+        function checkLowHoursAlert() {
+            const lowClients = appData.clients.filter(c => (c.totalHours - getClientUsedHours(c.id)) <= 2);
+            const alertBox = document.getElementById('lowHoursAlert');
+            if (lowClients.length > 0) {
+                document.getElementById('lowHoursText').textContent = lowClients.map(c => {
+                    const rem = Math.max(0, c.totalHours - getClientUsedHours(c.id));
+                    return `${c.name} (متبقي ${rem} ساعة)`;
+                }).join(' • ');
+                alertBox.classList.remove('hidden');
+            } else {
+                alertBox.classList.add('hidden');
+            }
+        }
+
+        // ==================== DASHBOARD RENDERING ====================
+        function renderDashboard() {
+            const totalClients = appData.clients.length;
+            let totalPackageHours = 0, totalUsedHours = 0, totalPackagePrice = 0, totalPackagePaid = 0;
+
+            appData.clients.forEach(c => {
+                totalPackageHours += Number(c.totalHours) || 0;
+                totalUsedHours += getClientUsedHours(c.id);
+                totalPackagePrice += Number(c.totalPrice) || 0;
+                totalPackagePaid += Number(c.paidAmount) || 0;
+            });
+
+            const remHours = Math.max(0, totalPackageHours - totalUsedHours);
+            const remPackageMoney = Math.max(0, totalPackagePrice - totalPackagePaid);
+            const deliveredVideos = appData.videos.filter(v => v.status === 'تم التسليم').length;
+            const pendingVideos = appData.videos.filter(v => v.status !== 'تم التسليم').length;
+
+            let reelsRemMoney = 0, reelsRemCount = 0;
+            appData.reels.forEach(r => {
+                const total = (Number(r.count) || 0) * (Number(r.unitPrice) || 0);
+                reelsRemMoney += Math.max(0, total - (Number(r.paidAmount) || 0));
+                reelsRemCount += Math.max(0, (Number(r.count) || 0) - (Number(r.deliveredCount) || 0));
+            });
+
+            document.getElementById('kpiClients').textContent = totalClients;
+            document.getElementById('kpiRemainingHours').innerHTML = `${remHours} <span class="text-sm font-normal text-white">ساعة</span>`;
+            document.getElementById('kpiHoursSub').textContent = `مستهلك ${totalUsedHours} من أصل ${totalPackageHours} ساعة`;
+            document.getElementById('kpiRemainingMoney').innerHTML = `${formatCurrency(remPackageMoney)} <span class="text-sm font-normal text-white">ج.م</span>`;
+            document.getElementById('kpiPaidMoneySub').textContent = `تم تحصيل: ${formatCurrency(totalPackagePaid)} ج.م`;
+            document.getElementById('kpiPendingVideos').textContent = pendingVideos;
+            document.getElementById('kpiDeliveredVideos').textContent = deliveredVideos;
+            document.getElementById('kpiTotalVideosSub').textContent = `من إجمالي ${appData.videos.length} فيديو مصور`;
+            document.getElementById('kpiReelsRemainingMoney').innerHTML = `${formatCurrency(reelsRemMoney)} <span class="text-sm font-normal text-kayan-textSoft">ج.م</span>`;
+            document.getElementById('kpiReelsCountSub').textContent = `${reelsRemCount} ريل متبقي للتسليم`;
+
+            // Hours Progress List
+            document.getElementById('dashboardHoursList').innerHTML = appData.clients.map(c => {
+                const used = getClientUsedHours(c.id);
+                const rem = Math.max(0, c.totalHours - used);
+                const pct = c.totalHours > 0 ? Math.min(100, Math.round((used / c.totalHours) * 100)) : 0;
+                const barColor = rem <= 1.5 ? 'bg-rose-500' : 'kayan-gradient';
+                
+                return `
+                    <div class="p-3 rounded-xl bg-[#2B0315]/70 border border-kayan-border">
+                        <div class="flex justify-between items-center text-xs mb-1.5">
+                            <span class="font-bold text-white">${c.name} <span class="text-[10px] text-amber-300">(${c.shootingCategory || 'عام'})</span></span>
+                            <span class="font-bold ${rem <= 1.5 ? 'text-rose-400' : 'text-amber-300'}">متبقي ${rem} س / ${c.totalHours} س</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-[#1b010d] rounded-full overflow-hidden">
+                            <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('') || '<p class="text-xs text-kayan-textSoft text-center py-4">لا يوجد عملاء مسجلين بعد</p>';
+
+            // Recent Videos
+            const latestVideos = [...appData.videos].slice(-4).reverse();
+            document.getElementById('dashboardRecentVideos').innerHTML = latestVideos.map(v => `
+                <div class="p-3 rounded-xl bg-[#2B0315]/70 border border-kayan-border flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="font-bold text-white text-xs truncate">${v.finalName || v.rawName}</p>
+                        <p class="text-[11px] text-kayan-textSoft mt-0.5">${getClientName(v.clientId)} • ${v.shootType || ''} • ${v.cameraType || ''}</p>
+                    </div>
+                    <div class="shrink-0">${getStatusBadge(v.status)}</div>
+                </div>
+            `).join('') || '<p class="text-xs text-kayan-textSoft text-center py-4">لا توجد فيديوهات مسجلة بعد</p>';
+
+            updateCharts();
+        }
+
+        function updateCharts() {
+            const ctxFin = document.getElementById('financialChart');
+            if (ctxFin) {
+                const labels = appData.clients.map(c => c.name);
+                const paidData = appData.clients.map(c => Number(c.paidAmount) || 0);
+                const remData = appData.clients.map(c => Math.max(0, (Number(c.totalPrice) || 0) - (Number(c.paidAmount) || 0)));
+
+                if (financialChartInstance) financialChartInstance.destroy();
+                financialChartInstance = new Chart(ctxFin, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: 'المدفوع (ج.م)', data: paidData, backgroundColor: '#10B981', borderRadius: 6 },
+                            { label: 'المتبقي (ج.م)', data: remData, backgroundColor: '#FF2A70', borderRadius: 6 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: '#F3D5E0', font: { family: 'Cairo' } } } },
+                        scales: {
+                            x: { ticks: { color: '#F3D5E0', font: { family: 'Cairo' } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                            y: { ticks: { color: '#F3D5E0', font: { family: 'Cairo' } }, grid: { color: 'rgba(255,255,255,0.08)' } }
+                        }
+                    }
+                });
+            }
+
+            const ctxCam = document.getElementById('cameraBreakdownChart');
+            if (ctxCam) {
+                const iphoneCount = appData.videos.filter(v => v.cameraType === 'iPhone 13 Pro Max').length + appData.reels.filter(r => r.cameraType === 'iPhone 13 Pro Max').length;
+                const proCamCount = appData.videos.filter(v => v.cameraType === 'كاميرا احترافية').length + appData.reels.filter(r => r.cameraType === 'كاميرا احترافية').length;
+                const interactiveCount = appData.videos.filter(v => v.shootType === 'شاشة تفاعلية').length;
+
+                if (cameraChartInstance) cameraChartInstance.destroy();
+                cameraChartInstance = new Chart(ctxCam, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['iPhone 13 Pro Max', 'كاميرا احترافية', 'شاشة تفاعلية'],
+                        datasets: [{
+                            data: [iphoneCount, proCamCount, interactiveCount],
+                            backgroundColor: ['#FF2A70', '#FFA800', '#A855F7'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '66%',
+                        plugins: { legend: { position: 'bottom', labels: { color: '#F3D5E0', font: { family: 'Cairo', size: 11 } } } }
+                    }
+                });
+            }
+        }
+
+        // ==================== CLIENTS RENDERING & CRUD ====================
+        function renderClients() {
+            const query = (document.getElementById('clientSearchInput')?.value || '').toLowerCase();
+            const catFilter = document.getElementById('clientCategoryFilter')?.value || 'all';
+            const payFilter = document.getElementById('clientPaymentFilter')?.value || 'all';
+
+            const filtered = appData.clients.filter(c => {
+                const matchesText = c.name.toLowerCase().includes(query) || 
+                                    c.packageName.toLowerCase().includes(query) ||
+                                    (c.cameraType || '').toLowerCase().includes(query);
+                const matchesCat = catFilter === 'all' || c.shootingCategory === catFilter;
+                const rem = c.totalPrice - c.paidAmount;
+                let status = 'paid';
+                if (c.paidAmount <= 0) status = 'unpaid';
+                else if (rem > 0) status = 'partial';
+
+                const matchesPay = payFilter === 'all' || status === payFilter;
+                return matchesText && matchesCat && matchesPay;
+            });
+
+            const grid = document.getElementById('clientsGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-10 text-center text-kayan-textSoft">لا يوجد عملاء مطابقين للبحث</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(c => {
+                const usedHours = getClientUsedHours(c.id);
+                const remHours = Math.max(0, c.totalHours - usedHours);
+                const hoursPct = c.totalHours > 0 ? Math.min(100, Math.round((usedHours / c.totalHours) * 100)) : 0;
+                const remMoney = Math.max(0, c.totalPrice - c.paidAmount);
+
+                let payBadge = '';
+                if (remMoney === 0 && c.totalPrice > 0) {
+                    payBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"><i class="fa-solid fa-check ml-1"></i>تم الدفع</span>`;
+                } else if (c.paidAmount > 0) {
+                    payBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30"><i class="fa-solid fa-clock ml-1"></i>جزئي</span>`;
+                } else {
+                    payBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30"><i class="fa-solid fa-xmark ml-1"></i>غير مدفوع</span>`;
+                }
+
+                return `
+                    <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h3 class="font-extrabold text-lg text-white">${c.name}</h3>
+                                    <span class="text-xs text-amber-300 font-semibold block">${c.packageName}</span>
+                                </div>
+                                ${payBadge}
+                            </div>
+
+                            <!-- Category, Camera & Editing Badges -->
+                            <div class="flex flex-wrap gap-1.5 mt-2.5">
+                                ${getShootTypeBadge(c.shootingCategory)}
+                                ${getCameraBadge(c.cameraType)}
+                            </div>
+                            <div class="mt-1.5 text-[11px] text-kayan-textSoft">
+                                <i class="fa-solid fa-wand-magic-sparkles text-pink-400 ml-1"></i>${getGradeName(c.editingGradeId)}
+                            </div>
+
+                            <!-- Hours Progress Box -->
+                            <div class="mt-3.5 p-3 rounded-xl bg-[#280213]/80 border border-kayan-border">
+                                <div class="flex justify-between text-xs mb-1.5">
+                                    <span class="text-kayan-textSoft">ساعات التصوير:</span>
+                                    <span class="font-bold text-white">مستهلك <span class="text-orange-400">${usedHours}</span> من ${c.totalHours} س</span>
+                                </div>
+                                <div class="w-full h-2 bg-[#17010b] rounded-full overflow-hidden mb-1.5">
+                                    <div class="kayan-gradient h-full rounded-full" style="width: ${hoursPct}%"></div>
+                                </div>
+                                <div class="flex justify-between items-center text-xs">
+                                    <span class="text-kayan-textSoft">المتبقي في الباكيدج:</span>
+                                    <span class="font-black text-sm ${remHours <= 2 ? 'text-rose-400' : 'text-emerald-400'}">${remHours} ساعة</span>
+                                </div>
+                            </div>
+
+                            <!-- Financials Box -->
+                            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+                                <div class="p-2 rounded-xl bg-white/5">
+                                    <span class="text-[10px] text-kayan-textSoft block">الإجمالي</span>
+                                    <span class="font-extrabold text-xs text-white">${formatCurrency(c.totalPrice)}</span>
+                                </div>
+                                <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                                    <span class="text-[10px] text-emerald-300 block">المدفوع</span>
+                                    <span class="font-extrabold text-xs text-emerald-400">${formatCurrency(c.paidAmount)}</span>
+                                </div>
+                                <div class="p-2 rounded-xl bg-pink-500/10 border border-pink-500/20">
+                                    <span class="text-[10px] text-pink-300 block">المتبقي</span>
+                                    <span class="font-extrabold text-xs text-pink-400">${formatCurrency(remMoney)}</span>
+                                </div>
+                            </div>
+                            <div class="mt-2 text-[10px] text-kayan-textSoft/70 flex items-center justify-between">
+                                <span><i class="fa-solid fa-user-pen ml-1"></i>بواسطة: ${c.addedBy || 'الإدارة'}</span>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex items-center gap-2 pt-3 border-t border-kayan-border">
+                            ${remMoney > 0 ? `
+                                <button onclick="openPaymentModal('client', '${c.id}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-coins"></i>
+                                    <span>تسجيل دفعة</span>
+                                </button>
+                            ` : `
+                                <div class="flex-1 py-2 px-3 rounded-xl bg-white/5 text-emerald-400 text-xs font-bold text-center">
+                                    <i class="fa-solid fa-circle-check ml-1"></i>خالص السداد
+                                </div>
+                            `}
+                            <button onclick="openClientModal('${c.id}')" title="تعديل" class="p-2.5 rounded-xl bg-white/5 hover:bg-amber-500/20 text-amber-300 transition">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="deleteClient('${c.id}')" title="حذف" class="p-2.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-rose-400 transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function applyPresetToClientForm() {
+            const presetId = document.getElementById('clientPresetSelect').value;
+            if (!presetId) return;
+            const p = appData.packagePresets.find(item => item.id === presetId);
+            if (p) {
+                document.getElementById('clientShootingCategory').value = p.category;
+                document.getElementById('clientCameraType').value = p.camera;
+                document.getElementById('clientEditingGrade').value = p.gradeId;
+                document.getElementById('clientPackage').value = p.name;
+                document.getElementById('clientTotalHours').value = p.hours;
+                document.getElementById('clientTotalPrice').value = p.price;
+            }
+        }
+
+        function recalcClientSuggestedPrice(force = false) {
+            const hours = parseFloat(document.getElementById('clientTotalHours').value) || 0;
+            if (hours <= 0 && !force) return;
+            const cat = document.getElementById('clientShootingCategory').value;
+            const cam = document.getElementById('clientCameraType').value;
+            const gradeId = document.getElementById('clientEditingGrade').value;
+
+            const camRate = Number(appData.pricing.cameras[cam]) || 500;
+            const typeRate = Number(appData.pricing.shootTypes[cat]) || 400;
+            const gradeRate = getGradePrice(gradeId);
+
+            const suggested = Math.round((hours * (camRate + typeRate)) + (gradeRate * Math.max(1, Math.round(hours / 2))));
+            if (force || !document.getElementById('clientId').value) {
+                document.getElementById('clientTotalPrice').value = suggested;
+            }
+        }
+
+        function openClientModal(id = null) {
+            const form = document.getElementById('clientForm');
+            form.reset();
+            document.getElementById('clientId').value = '';
+            document.getElementById('clientModalTitle').innerHTML = `<i class="fa-solid fa-user-plus text-amber-400"></i><span>إضافة عميل وباكيدج جديد</span>`;
+
+            if (id) {
+                const c = appData.clients.find(item => item.id === id);
+                if (c) {
+                    document.getElementById('clientId').value = c.id;
+                    document.getElementById('clientName').value = c.name;
+                    document.getElementById('clientShootingCategory').value = c.shootingCategory || 'شاشة تفاعلية';
+                    document.getElementById('clientCameraType').value = c.cameraType || 'iPhone 13 Pro Max';
+                    document.getElementById('clientEditingGrade').value = c.editingGradeId || 'g1';
+                    document.getElementById('clientPackage').value = c.packageName;
+                    document.getElementById('clientTotalHours').value = c.totalHours;
+                    document.getElementById('clientTotalPrice').value = c.totalPrice;
+                    document.getElementById('clientPaidAmount').value = c.paidAmount;
+                    document.getElementById('clientModalTitle').innerHTML = `<i class="fa-solid fa-user-pen text-amber-400"></i><span>تعديل بيانات العميل</span>`;
+                }
+            }
+            openModal('clientModal');
+        }
+
+        function saveClient(e) {
+            e.preventDefault();
+            const id = document.getElementById('clientId').value;
+            const existing = id ? appData.clients.find(c => c.id === id) : null;
+
+            const clientObj = {
+                id: id || 'c_' + Date.now(),
+                name: document.getElementById('clientName').value.trim(),
+                shootingCategory: document.getElementById('clientShootingCategory').value,
+                cameraType: document.getElementById('clientCameraType').value,
+                editingGradeId: document.getElementById('clientEditingGrade').value,
+                packageName: document.getElementById('clientPackage').value.trim(),
+                totalHours: parseFloat(document.getElementById('clientTotalHours').value) || 0,
+                totalPrice: parseFloat(document.getElementById('clientTotalPrice').value) || 0,
+                paidAmount: parseFloat(document.getElementById('clientPaidAmount').value) || 0,
+                addedBy: existing ? existing.addedBy : (currentUser ? currentUser.displayName : 'الإدارة')
+            };
+
+            if (id) {
+                const idx = appData.clients.findIndex(c => c.id === id);
+                if (idx !== -1) appData.clients[idx] = clientObj;
+                showToast('تم تحديث بيانات العميل والباكيدج بنجاح');
+            } else {
+                appData.clients.push(clientObj);
+                showToast('تم إضافة العميل الجديد وحفظه في قاعدة البيانات');
+            }
+
+            closeModal('clientModal');
+            saveData();
+        }
+
+        function deleteClient(id) {
+            appData.clients = appData.clients.filter(c => c.id !== id);
+            saveData();
+            showToast('تم حذف العميل من القائمة', 'warning');
+        }
+
+        // ==================== QUICK PAYMENT MODAL ====================
+        function openPaymentModal(type, id) {
+            document.getElementById('payTargetType').value = type;
+            document.getElementById('payTargetId').value = id;
+            document.getElementById('payNewAmount').value = '';
+
+            if (type === 'client') {
+                const c = appData.clients.find(item => item.id === id);
+                const rem = Math.max(0, c.totalPrice - c.paidAmount);
+                document.getElementById('payTargetName').textContent = `العميل: ${c.name} (${c.packageName})`;
+                document.getElementById('payRemainingInfo').textContent = `المبلغ المتبقي حالياً: ${formatCurrency(rem)} ج.م`;
+                document.getElementById('payNewAmount').value = rem;
+            } else if (type === 'reel') {
+                const r = appData.reels.find(item => item.id === id);
+                const total = r.count * r.unitPrice;
+                const rem = Math.max(0, total - r.paidAmount);
+                document.getElementById('payTargetName').textContent = `ريلزات العميل: ${getClientName(r.clientId)}`;
+                document.getElementById('payRemainingInfo').textContent = `المبلغ المتبقي على الريلزات: ${formatCurrency(rem)} ج.م`;
+                document.getElementById('payNewAmount').value = rem;
+            }
+
+            openModal('paymentModal');
+        }
+
+        function submitQuickPayment(e) {
+            e.preventDefault();
+            const type = document.getElementById('payTargetType').value;
+            const id = document.getElementById('payTargetId').value;
+            const amount = parseFloat(document.getElementById('payNewAmount').value) || 0;
+
+            if (type === 'client') {
+                const c = appData.clients.find(item => item.id === id);
+                if (c) c.paidAmount = (Number(c.paidAmount) || 0) + amount;
+            } else if (type === 'reel') {
+                const r = appData.reels.find(item => item.id === id);
+                if (r) r.paidAmount = (Number(r.paidAmount) || 0) + amount;
+            }
+
+            closeModal('paymentModal');
+            saveData();
+            showToast(`تم تسجيل دفعة بقيمة ${formatCurrency(amount)} ج.م بنجاح`);
+        }
+
+        // ==================== VIDEOS LOG RENDERING & CRUD ====================
+        function setVideoStatusFilter(status) {
+            currentVideoFilter = status;
+            document.querySelectorAll('.video-filter-btn').forEach(btn => {
+                if (btn.dataset.status === status) {
+                    btn.className = 'video-filter-btn active px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-pink-600 to-orange-500 text-white';
+                } else {
+                    btn.className = 'video-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 text-kayan-textSoft hover:bg-white/10';
+                }
+            });
+            renderVideos();
+        }
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'تم التسليم':
+                    return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-flex items-center gap-1"><i class="fa-solid fa-check-double"></i>تم التسليم</span>`;
+                case 'جاهز للتسليم':
+                    return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 inline-flex items-center gap-1"><i class="fa-solid fa-box-open"></i>جاهز للتسليم</span>`;
+                case 'مؤجل':
+                    return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 inline-flex items-center gap-1"><i class="fa-solid fa-pause"></i>مؤجل</span>`;
+                default:
+                    return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-orange-500/20 text-orange-300 border border-orange-500/30 inline-flex items-center gap-1"><i class="fa-solid fa-scissors"></i>قيد المونتاج</span>`;
+            }
+        }
+
+        function renderVideos() {
+            const clientFilter = document.getElementById('videoClientFilter')?.value || 'all';
+            const searchQuery = (document.getElementById('videoSearchInput')?.value || '').toLowerCase();
+
+            const filtered = appData.videos.filter(v => {
+                const matchStatus = currentVideoFilter === 'all' || v.status === currentVideoFilter;
+                const matchClient = clientFilter === 'all' || v.clientId === clientFilter;
+                const matchText = (v.rawName || '').toLowerCase().includes(searchQuery) || 
+                                  (v.finalName || '').toLowerCase().includes(searchQuery) ||
+                                  (v.shootType || '').toLowerCase().includes(searchQuery) ||
+                                  (v.cameraType || '').toLowerCase().includes(searchQuery) ||
+                                  getClientName(v.clientId).toLowerCase().includes(searchQuery);
+                return matchStatus && matchClient && matchText;
+            });
+
+            const tbody = document.getElementById('videosTableBody');
+            const emptyState = document.getElementById('videosEmptyState');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(v => `
+                <tr class="hover:bg-white/5 transition-colors">
+                    <td class="p-3.5 whitespace-nowrap">
+                        <div class="font-bold text-white">${getClientName(v.clientId)}</div>
+                        <div class="text-[10px] text-kayan-textSoft/70">بواسطة: ${v.addedBy || 'الإدارة'}</div>
+                    </td>
+                    <td class="p-3.5">
+                        <div class="flex flex-col gap-1">
+                            ${getShootTypeBadge(v.shootType)}
+                            ${getCameraBadge(v.cameraType)}
+                        </div>
+                    </td>
+                    <td class="p-3.5">
+                        <div class="font-bold text-amber-200 text-xs md:text-sm">${v.rawName}</div>
+                        <div class="text-[11px] text-kayan-textSoft mt-0.5"><i class="fa-regular fa-calendar ml-1"></i>${v.shootDate}</div>
+                    </td>
+                    <td class="p-3.5 text-center whitespace-nowrap">
+                        <div class="text-xs font-bold text-kayan-textSoft">${v.rawDuration} دقيقة</div>
+                        <span class="px-2 py-0.5 rounded-md bg-orange-500/15 text-orange-300 border border-orange-500/25 text-[11px] font-extrabold inline-block mt-1">${v.hoursUsed} ساعة</span>
+                    </td>
+                    <td class="p-3.5">
+                        <div class="font-bold text-white text-xs md:text-sm">${v.finalName || '<span class="text-kayan-textSoft/50 italic">لم يُحدد بعد</span>'}</div>
+                        <div class="text-[11px] text-pink-300 mt-0.5">${getGradeName(v.editingGradeId)}</div>
+                        <div class="text-[10px] text-kayan-textSoft">انتهاء المونتاج: ${v.editEndDate || '-'}</div>
+                    </td>
+                    <td class="p-3.5 text-center whitespace-nowrap">
+                        <button onclick="cycleVideoStatus('${v.id}')" title="اضغط لتغيير الحالة سريعاً" class="cursor-pointer hover:scale-105 transition">
+                            ${getStatusBadge(v.status)}
+                        </button>
+                    </td>
+                    <td class="p-3.5 text-center text-xs text-kayan-textSoft whitespace-nowrap">
+                        ${v.deliveryDate || '-'}
+                    </td>
+                    <td class="p-3.5 text-center whitespace-nowrap">
+                        <div class="flex items-center justify-center gap-1.5">
+                            ${v.status !== 'تم التسليم' ? `
+                                <button onclick="markVideoDelivered('${v.id}')" title="تأكيد التسليم الآن" class="p-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 transition">
+                                    <i class="fa-solid fa-check"></i>
+                                </button>
+                            ` : ''}
+                            <button onclick="openVideoModal('${v.id}')" title="تعديل" class="p-2 rounded-lg bg-white/5 hover:bg-amber-500/20 text-amber-300 transition">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button onclick="deleteVideo('${v.id}')" title="حذف" class="p-2 rounded-lg bg-white/5 hover:bg-rose-500/20 text-rose-400 transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openVideoModal(id = null) {
+            if (appData.clients.length === 0) {
+                showToast('يرجى إضافة عميل أولاً قبل تسجيل فيديو', 'warning');
+                openClientModal();
+                return;
+            }
+
+            const form = document.getElementById('videoForm');
+            form.reset();
+            document.getElementById('videoId').value = '';
+            document.getElementById('videoShootDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('videoModalTitle').innerHTML = `<i class="fa-solid fa-clapperboard text-pink-400"></i><span>تسجيل فيديو / يوم تصوير جديد</span>`;
+
+            if (id) {
+                const v = appData.videos.find(item => item.id === id);
+                if (v) {
+                    document.getElementById('videoId').value = v.id;
+                    document.getElementById('videoClientId').value = v.clientId;
+                    document.getElementById('videoShootType').value = v.shootType || 'شاشة تفاعلية';
+                    document.getElementById('videoCameraType').value = v.cameraType || 'iPhone 13 Pro Max';
+                    document.getElementById('videoEditingGrade').value = v.editingGradeId || 'g1';
+                    document.getElementById('videoHoursUsed').value = v.hoursUsed;
+                    document.getElementById('videoRawName').value = v.rawName;
+                    document.getElementById('videoShootDate').value = v.shootDate;
+                    document.getElementById('videoRawDuration').value = v.rawDuration;
+                    document.getElementById('videoFinalName').value = v.finalName || '';
+                    document.getElementById('videoEditEndDate').value = v.editEndDate || '';
+                    document.getElementById('videoDeliveryStatus').value = v.status;
+                    document.getElementById('videoDeliveryDate').value = v.deliveryDate || '';
+                    document.getElementById('videoModalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i><span>تعديل بيانات الفيديو</span>`;
+                }
+            }
+            openModal('videoModal');
+        }
+
+        function saveVideo(e) {
+            e.preventDefault();
+            const id = document.getElementById('videoId').value;
+            const existing = id ? appData.videos.find(v => v.id === id) : null;
+            const status = document.getElementById('videoDeliveryStatus').value;
+            let deliveryDate = document.getElementById('videoDeliveryDate').value;
+            if (status === 'تم التسليم' && !deliveryDate) {
+                deliveryDate = new Date().toISOString().split('T')[0];
+            }
+
+            const videoObj = {
+                id: id || 'v_' + Date.now(),
+                clientId: document.getElementById('videoClientId').value,
+                shootType: document.getElementById('videoShootType').value,
+                cameraType: document.getElementById('videoCameraType').value,
+                editingGradeId: document.getElementById('videoEditingGrade').value,
+                hoursUsed: parseFloat(document.getElementById('videoHoursUsed').value) || 0,
+                rawName: document.getElementById('videoRawName').value.trim(),
+                shootDate: document.getElementById('videoShootDate').value,
+                rawDuration: parseInt(document.getElementById('videoRawDuration').value) || 0,
+                finalName: document.getElementById('videoFinalName').value.trim(),
+                editEndDate: document.getElementById('videoEditEndDate').value,
+                status,
+                deliveryDate,
+                addedBy: existing ? existing.addedBy : (currentUser ? currentUser.displayName : 'الإدارة')
+            };
+
+            if (id) {
+                const idx = appData.videos.findIndex(v => v.id === id);
+                if (idx !== -1) appData.videos[idx] = videoObj;
+                showToast('تم تحديث سجل الفيديو بنجاح');
+            } else {
+                appData.videos.push(videoObj);
+                showToast('تم تسجيل الفيديو وخصم ساعات التصوير من الباكيدج');
+            }
+
+            closeModal('videoModal');
+            saveData();
+        }
+
+        function markVideoDelivered(id) {
+            const v = appData.videos.find(item => item.id === id);
+            if (v) {
+                v.status = 'تم التسليم';
+                if (!v.deliveryDate) v.deliveryDate = new Date().toISOString().split('T')[0];
+                saveData();
+                showToast(`تم تأكيد تسليم "${v.finalName || v.rawName}"`);
+            }
+        }
+
+        function cycleVideoStatus(id) {
+            const order = ['قيد المونتاج', 'جاهز للتسليم', 'تم التسليم', 'مؤجل'];
+            const v = appData.videos.find(item => item.id === id);
+            if (v) {
+                const nextIdx = (order.indexOf(v.status) + 1) % order.length;
+                v.status = order[nextIdx];
+                if (v.status === 'تم التسليم' && !v.deliveryDate) {
+                    v.deliveryDate = new Date().toISOString().split('T')[0];
+                }
+                saveData();
+                showToast(`تم تغيير الحالة إلى: ${v.status}`);
+            }
+        }
+
+        function deleteVideo(id) {
+            appData.videos = appData.videos.filter(v => v.id !== id);
+            saveData();
+            showToast('تم حذف سجل الفيديو واستعادة الساعات للباكيدج', 'warning');
+        }
+
+        // ==================== REELS RENDERING & CRUD ====================
+        function renderReels() {
+            const grid = document.getElementById('reelsGrid');
+            if (appData.reels.length === 0) {
+                grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-10 text-center text-kayan-textSoft">لا توجد طلبات ريلزات مسجلة حالياً</div>`;
+                return;
+            }
+
+            grid.innerHTML = appData.reels.map(r => {
+                const total = (Number(r.count) || 0) * (Number(r.unitPrice) || 0);
+                const remMoney = Math.max(0, total - (Number(r.paidAmount) || 0));
+                const remReels = Math.max(0, (Number(r.count) || 0) - (Number(r.deliveredCount) || 0));
+                const deliveryPct = r.count > 0 ? Math.min(100, Math.round((r.deliveredCount / r.count) * 100)) : 0;
+
+                const isPaid = remMoney === 0 && total > 0;
+                const payStatusBadge = isPaid
+                    ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">تم الدفع بالكامل</span>`
+                    : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">متبقي ${formatCurrency(remMoney)} ج.م</span>`;
+
+                return `
+                    <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h3 class="font-extrabold text-lg text-white">${getClientName(r.clientId)}</h3>
+                                    <span class="text-xs text-pink-400 font-bold"><i class="fa-solid fa-bolt ml-1"></i>${r.count} ريل × ${formatCurrency(r.unitPrice)} ج.م</span>
+                                </div>
+                                ${payStatusBadge}
+                            </div>
+
+                            <div class="flex flex-wrap gap-1.5 mt-2.5">
+                                ${getShootTypeBadge(r.shootLocation || 'تصوير خارجي')}
+                                ${getCameraBadge(r.cameraType || 'iPhone 13 Pro Max')}
+                            </div>
+                            <div class="mt-1.5 text-[11px] text-kayan-textSoft">
+                                <i class="fa-solid fa-wand-magic-sparkles text-amber-400 ml-1"></i>${getGradeName(r.editingGradeId)}
+                            </div>
+
+                            <!-- Delivery Progress -->
+                            <div class="mt-3.5 p-3 rounded-xl bg-[#280213]/80 border border-kayan-border">
+                                <div class="flex justify-between text-xs mb-1.5">
+                                    <span class="text-kayan-textSoft">تقدم تسليم الريلزات:</span>
+                                    <span class="font-bold text-white">${r.deliveredCount} / ${r.count} ريل</span>
+                                </div>
+                                <div class="w-full h-2 bg-[#17010b] rounded-full overflow-hidden mb-1.5">
+                                    <div class="kayan-gradient h-full rounded-full" style="width: ${deliveryPct}%"></div>
+                                </div>
+                                <div class="flex justify-between items-center text-xs">
+                                    <span class="text-kayan-textSoft">المتبقي للتسليم:</span>
+                                    <span class="font-black text-amber-300">${remReels} ريل</span>
+                                </div>
+                            </div>
+
+                            <!-- Financials -->
+                            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+                                <div class="p-2 rounded-xl bg-white/5">
+                                    <span class="text-[10px] text-kayan-textSoft block">الإجمالي</span>
+                                    <span class="font-extrabold text-xs text-white">${formatCurrency(total)}</span>
+                                </div>
+                                <div class="p-2 rounded-xl bg-emerald-500/10">
+                                    <span class="text-[10px] text-emerald-300 block">المدفوع</span>
+                                    <span class="font-extrabold text-xs text-emerald-400">${formatCurrency(r.paidAmount)}</span>
+                                </div>
+                                <div class="p-2 rounded-xl bg-pink-500/10">
+                                    <span class="text-[10px] text-pink-300 block">المتبقي</span>
+                                    <span class="font-extrabold text-xs text-pink-400">${formatCurrency(remMoney)}</span>
+                                </div>
+                            </div>
+                            <div class="mt-2 text-[10px] text-kayan-textSoft/70">
+                                <span><i class="fa-solid fa-user-pen ml-1"></i>بواسطة: ${r.addedBy || 'الإدارة'}</span>
+                            </div>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-kayan-border">
+                            ${remReels > 0 ? `
+                                <button onclick="incrementReelDelivered('${r.id}')" class="flex-1 py-2 px-3 rounded-xl kayan-gradient text-white text-xs font-bold shadow hover:opacity-95 transition">
+                                    <i class="fa-solid fa-plus ml-1"></i>تسليم ريل
+                                </button>
+                            ` : `
+                                <span class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-bold text-center">تم تسليم الكل</span>
+                            `}
+                            
+                            ${remMoney > 0 ? `
+                                <button onclick="openPaymentModal('reel', '${r.id}')" class="py-2 px-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition">
+                                    <i class="fa-solid fa-coins ml-1"></i>دفعة
+                                </button>
+                            ` : ''}
+
+                            <button onclick="openReelModal('${r.id}')" title="تعديل" class="p-2 rounded-xl bg-white/5 hover:bg-amber-500/20 text-amber-300 transition">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button onclick="deleteReel('${r.id}')" title="حذف" class="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-rose-400 transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function autoCalcReelUnitPrice() {
+            const cam = document.getElementById('reelCameraType').value;
+            const gradeId = document.getElementById('reelEditingGrade').value;
+            const loc = document.getElementById('reelShootLocation').value;
+
+            const camPrice = Number(appData.pricing.cameras[cam]) || 500;
+            const gradePrice = getGradePrice(gradeId);
+            const locBonus = loc === 'تصوير خارجي' ? 150 : 0;
+
+            document.getElementById('reelUnitPrice').value = camPrice + gradePrice + locBonus;
+            updateReelPreviewCalc();
+        }
+
+        function openReelModal(id = null) {
+            if (appData.clients.length === 0) {
+                showToast('يرجى إضافة عميل أولاً', 'warning');
+                openClientModal();
+                return;
+            }
+
+            const form = document.getElementById('reelForm');
+            form.reset();
+            document.getElementById('reelId').value = '';
+            document.getElementById('reelDeliveredCount').value = 0;
+            document.getElementById('reelPaidAmount').value = 0;
+            document.getElementById('reelModalTitle').innerHTML = `<i class="fa-solid fa-bolt text-pink-400"></i><span>إضافة طلب ريلزات جديد</span>`;
+
+            if (id) {
+                const r = appData.reels.find(item => item.id === id);
+                if (r) {
+                    document.getElementById('reelId').value = r.id;
+                    document.getElementById('reelClientId').value = r.clientId;
+                    document.getElementById('reelShootLocation').value = r.shootLocation || 'تصوير خارجي';
+                    document.getElementById('reelCameraType').value = r.cameraType || 'iPhone 13 Pro Max';
+                    document.getElementById('reelEditingGrade').value = r.editingGradeId || 'g1';
+                    document.getElementById('reelCount').value = r.count;
+                    document.getElementById('reelUnitPrice').value = r.unitPrice;
+                    document.getElementById('reelDeliveredCount').value = r.deliveredCount;
+                    document.getElementById('reelPaidAmount').value = r.paidAmount;
+                    document.getElementById('reelModalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i><span>تعديل طلب الريلزات</span>`;
+                }
+            } else {
+                autoCalcReelUnitPrice();
+            }
+            updateReelPreviewCalc();
+            openModal('reelModal');
+        }
+
+        function updateReelPreviewCalc() {
+            const count = parseFloat(document.getElementById('reelCount').value) || 0;
+            const price = parseFloat(document.getElementById('reelUnitPrice').value) || 0;
+            const paid = parseFloat(document.getElementById('reelPaidAmount').value) || 0;
+            const total = count * price;
+            const rem = Math.max(0, total - paid);
+
+            document.getElementById('reelCalcTotal').textContent = `${formatCurrency(total)} ج.م`;
+            document.getElementById('reelCalcRemaining').textContent = `${formatCurrency(rem)} ج.م`;
+        }
+
+        function saveReel(e) {
+            e.preventDefault();
+            const id = document.getElementById('reelId').value;
+            const existing = id ? appData.reels.find(r => r.id === id) : null;
+            const count = parseInt(document.getElementById('reelCount').value) || 0;
+            const delivered = Math.min(count, parseInt(document.getElementById('reelDeliveredCount').value) || 0);
+
+            const reelObj = {
+                id: id || 'r_' + Date.now(),
+                clientId: document.getElementById('reelClientId').value,
+                shootLocation: document.getElementById('reelShootLocation').value,
+                cameraType: document.getElementById('reelCameraType').value,
+                editingGradeId: document.getElementById('reelEditingGrade').value,
+                count,
+                unitPrice: parseFloat(document.getElementById('reelUnitPrice').value) || 0,
+                deliveredCount: delivered,
+                paidAmount: parseFloat(document.getElementById('reelPaidAmount').value) || 0,
+                addedBy: existing ? existing.addedBy : (currentUser ? currentUser.displayName : 'الإدارة')
+            };
+
+            if (id) {
+                const idx = appData.reels.findIndex(r => r.id === id);
+                if (idx !== -1) appData.reels[idx] = reelObj;
+                showToast('تم تحديث بيانات الريلزات');
+            } else {
+                appData.reels.push(reelObj);
+                showToast('تم إضافة طلب الريلزات الجديد');
+            }
+
+            closeModal('reelModal');
+            saveData();
+        }
+
+        function incrementReelDelivered(id) {
+            const r = appData.reels.find(item => item.id === id);
+            if (r && r.deliveredCount < r.count) {
+                r.deliveredCount += 1;
+                saveData();
+                showToast(`تم تسجيل تسليم ريل (${r.deliveredCount} من ${r.count})`);
+            }
+        }
+
+        function deleteReel(id) {
+            appData.reels = appData.reels.filter(r => r.id !== id);
+            saveData();
+            showToast('تم حذف سجل الريلزات', 'warning');
+        }
+
+        // ==================== SETTINGS: PRICING, PACKAGES & USERS ====================
+        function renderSettingsTab() {
+            // 1. Camera & Shoot Types Inputs
+            const iphoneInput = document.getElementById('priceCamIphone');
+            if (iphoneInput) {
+                iphoneInput.value = appData.pricing.cameras['iPhone 13 Pro Max'] || 500;
+                document.getElementById('priceCamPro').value = appData.pricing.cameras['كاميرا احترافية'] || 1100;
+                document.getElementById('priceTypeInteractive').value = appData.pricing.shootTypes['شاشة تفاعلية'] || 400;
+                document.getElementById('priceTypeOutdoor').value = appData.pricing.shootTypes['ريلز خارجي'] || 600;
+                document.getElementById('priceTypeStudio').value = appData.pricing.shootTypes['تصوير شامل / استوديو'] || 500;
+            }
+
+            // 2. Editing Grades
+            const gradesContainer = document.getElementById('editingGradesContainer');
+            if (gradesContainer) {
+                gradesContainer.innerHTML = appData.pricing.editingGrades.map(g => `
+                    <div class="p-3 rounded-xl bg-[#280213] border border-kayan-border flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <input type="text" data-grade-name="${g.id}" value="${g.name}" class="kayan-input w-full px-2.5 py-1 rounded-lg text-xs font-extrabold text-white mb-1">
+                            <span class="text-[10px] text-kayan-textSoft block truncate">${g.desc}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <input type="number" min="0" data-grade-price="${g.id}" value="${g.price}" class="kayan-input w-24 px-2.5 py-1.5 rounded-xl text-sm font-black text-amber-300 text-center">
+                            <span class="text-xs text-kayan-textSoft">ج.م</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 3. Package Presets Grid
+            const pkgGrid = document.getElementById('packagesPresetsGrid');
+            if (pkgGrid) {
+                pkgGrid.innerHTML = appData.packagePresets.map(p => `
+                    <div class="p-4 rounded-xl bg-[#280213] border border-kayan-border flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="font-extrabold text-sm text-white">${p.name}</span>
+                                <span class="text-sm font-black text-amber-300 shrink-0">${formatCurrency(p.price)} ج.م</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 mt-2">
+                                ${getShootTypeBadge(p.category)}
+                                ${getCameraBadge(p.camera)}
+                            </div>
+                            <p class="text-[11px] text-kayan-textSoft mt-2"><i class="fa-solid fa-clock text-orange-400 ml-1"></i>${p.hours} ساعات • ${getGradeName(p.gradeId)}</p>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2 border-t border-kayan-border">
+                            <button onclick="openPackagePresetModal('${p.id}')" class="px-3 py-1 rounded-lg bg-white/5 hover:bg-amber-500/20 text-amber-300 text-xs font-bold">تعديل السعر/البيانات</button>
+                            <button onclick="deletePackagePreset('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-rose-500/20 text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 4. Users Management Grid
+            const usersGrid = document.getElementById('usersManagementGrid');
+            if (usersGrid) {
+                usersGrid.innerHTML = appData.users.map(u => `
+                    <div class="p-4 rounded-xl bg-[#280213] border border-orange-500/25 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl kayan-gradient flex items-center justify-center text-white font-black text-sm">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-extrabold text-sm text-white">${u.displayName}</h4>
+                                    <span class="text-[11px] text-amber-300">${u.role}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[10px] text-kayan-textSoft block mb-1">اسم المستخدم للدخول</label>
+                                <input type="text" id="editUser_${u.id}_name" value="${u.username}" class="kayan-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-kayan-textSoft block mb-1">كلمة المرور (الباسورد)</label>
+                                <input type="text" id="editUser_${u.id}_pass" value="${u.password}" class="kayan-input w-full px-3 py-1.5 rounded-lg text-xs font-bold text-pink-300">
+                            </div>
+                        </div>
+                        <button onclick="updateUserAccount('${u.id}')" class="w-full py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition">
+                            <i class="fa-solid fa-key ml-1"></i>تحديث بيانات دخول ${u.username}
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function savePricingSettings() {
+            appData.pricing.cameras['iPhone 13 Pro Max'] = parseFloat(document.getElementById('priceCamIphone').value) || 0;
+            appData.pricing.cameras['كاميرا احترافية'] = parseFloat(document.getElementById('priceCamPro').value) || 0;
+            
+            const interPrice = parseFloat(document.getElementById('priceTypeInteractive').value) || 0;
+            const outPrice = parseFloat(document.getElementById('priceTypeOutdoor').value) || 0;
+            const studioPrice = parseFloat(document.getElementById('priceTypeStudio').value) || 0;
+
+            appData.pricing.shootTypes['شاشة تفاعلية'] = interPrice;
+            appData.pricing.shootTypes['ريلز خارجي'] = outPrice;
+            appData.pricing.shootTypes['تصوير خارجي'] = outPrice;
+            appData.pricing.shootTypes['تصوير شامل / استوديو'] = studioPrice;
+            appData.pricing.shootTypes['استوديو / داخلي'] = studioPrice;
+
+            saveData();
+            showToast('تم حفظ أسعار الكاميرات وأنواع التصوير بنجاح');
+        }
+
+        function saveEditingGrades() {
+            appData.pricing.editingGrades.forEach(g => {
+                const nameInput = document.querySelector(`[data-grade-name="${g.id}"]`);
+                const priceInput = document.querySelector(`[data-grade-price="${g.id}"]`);
+                if (nameInput) g.name = nameInput.value.trim() || g.name;
+                if (priceInput) g.price = parseFloat(priceInput.value) || 0;
+            });
+            saveData();
+            showToast('تم تحديث درجات المونتاج وأسعارها بنجاح');
+        }
+
+        function openPackagePresetModal(id = null) {
+            document.getElementById('pkgPresetId').value = '';
+            document.getElementById('pkgPresetName').value = '';
+            document.getElementById('pkgPresetHours').value = '';
+            document.getElementById('pkgPresetPrice').value = '';
+            document.getElementById('pkgPresetModalTitle').textContent = 'إضافة باكيدج جديد للقائمة';
+
+            if (id) {
+                const p = appData.packagePresets.find(item => item.id === id);
+                if (p) {
+                    document.getElementById('pkgPresetId').value = p.id;
+                    document.getElementById('pkgPresetName').value = p.name;
+                    document.getElementById('pkgPresetCategory').value = p.category;
+                    document.getElementById('pkgPresetCamera').value = p.camera;
+                    document.getElementById('pkgPresetGrade').value = p.gradeId;
+                    document.getElementById('pkgPresetHours').value = p.hours;
+                    document.getElementById('pkgPresetPrice').value = p.price;
+                    document.getElementById('pkgPresetModalTitle').textContent = 'تعديل الباكيدج';
+                }
+            }
+            openModal('packagePresetModal');
+        }
+
+        function savePackagePreset(e) {
+            e.preventDefault();
+            const id = document.getElementById('pkgPresetId').value;
+            const obj = {
+                id: id || 'pkg_' + Date.now(),
+                name: document.getElementById('pkgPresetName').value.trim(),
+                category: document.getElementById('pkgPresetCategory').value,
+                camera: document.getElementById('pkgPresetCamera').value,
+                gradeId: document.getElementById('pkgPresetGrade').value,
+                hours: parseFloat(document.getElementById('pkgPresetHours').value) || 0,
+                price: parseFloat(document.getElementById('pkgPresetPrice').value) || 0
+            };
+
+            if (id) {
+                const idx = appData.packagePresets.findIndex(p => p.id === id);
+                if (idx !== -1) appData.packagePresets[idx] = obj;
+                showToast('تم تحديث الباكيدج بنجاح');
+            } else {
+                appData.packagePresets.push(obj);
+                showToast('تم إضافة الباكيدج الجديد لقائمة باكيدجات KAYAN');
+            }
+            closeModal('packagePresetModal');
+            saveData();
+        }
+
+        function deletePackagePreset(id) {
+            appData.packagePresets = appData.packagePresets.filter(p => p.id !== id);
+            saveData();
+            showToast('تم حذف الباكيدج من القائمة', 'warning');
+        }
+
+        function updateUserAccount(userId) {
+            const u = appData.users.find(item => item.id === userId);
+            if (!u) return;
+            const newName = document.getElementById(`editUser_${userId}_name`).value.trim();
+            const newPass = document.getElementById(`editUser_${userId}_pass`).value.trim();
+            if (!newName || !newPass) {
+                showToast('لا يمكن ترك اسم المستخدم أو الباسورد فارغاً', 'warning');
+                return;
+            }
+            u.username = newName;
+            u.password = newPass;
+            if (currentUser && currentUser.id === u.id) {
+                currentUser = u;
+                localStorage.setItem(SESSION_KEY, JSON.stringify(u));
+            }
+            saveData();
+            showToast(`تم تحديث اسم المستخدم والباسورد لحساب "${u.displayName}" بنجاح`);
+        }
+
+        // ==================== MODAL, TOAST & EXPORT UTILITIES ====================
+        function openModal(id) {
+            const m = document.getElementById(id);
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const borderClass = type === 'warning' ? 'border-amber-400 bg-[#4E0B29]' : 'border-emerald-400 bg-[#3D051E]';
+            const icon = type === 'warning' ? 'fa-circle-exclamation text-amber-400' : 'fa-circle-check text-emerald-400';
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border ${borderClass} text-white text-xs md:text-sm font-bold shadow-2xl transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `KAYAN_Media_Database_Backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل نسخة احتياطية كاملة لقاعدة البيانات');
+        }
+
+        function exportAllToCSV() {
+            let csv = '\uFEFF';
+            csv += '=== تقرير العملاء والباكيدجات والماليات - KAYAN Media ===\n';
+            csv += 'اسم العميل,نوع التصوير,الكاميرا,درجة المونتاج,الباكيدج,إجمالي الساعات,المستهلك,المتبقي,قيمة الباكيدج,المدفوع,المتبقي,أضيف بواسطة\n';
+            appData.clients.forEach(c => {
+                const used = getClientUsedHours(c.id);
+                const remH = Math.max(0, c.totalHours - used);
+                const remM = Math.max(0, c.totalPrice - c.paidAmount);
+                csv += `"${c.name}","${c.shootingCategory || ''}","${c.cameraType || ''}","${getGradeName(c.editingGradeId)}","${c.packageName}",${c.totalHours},${used},${remH},${c.totalPrice},${c.paidAmount},${remM},"${c.addedBy || ''}"\n`;
+            });
+
+            csv += '\n=== سجل التصوير والمونتاج والتسليم ===\n';
+            csv += 'العميل,نوع التصوير,الكاميرا,درجة المونتاج,الفيديو الخام,تاريخ التصوير,مدة الخام (دقيقة),الساعات المحتسبة,الفيديو النهائي,تاريخ الانتهاء,حالة التسليم,تاريخ التسليم,بواسطة\n';
+            appData.videos.forEach(v => {
+                csv += `"${getClientName(v.clientId)}","${v.shootType || ''}","${v.cameraType || ''}","${getGradeName(v.editingGradeId)}","${v.rawName}","${v.shootDate}",${v.rawDuration},${v.hoursUsed},"${v.finalName || ''}","${v.editEndDate || ''}","${v.status}","${v.deliveryDate || ''}","${v.addedBy || ''}"\n`;
+            });
+
+            csv += '\n=== سجل الريلزات (Reels) ===\n';
+            csv += 'العميل,نوع/مكان التصوير,الكاميرا,درجة المونتاج,عدد الريلزات,سعر الريل,الإجمالي,المدفوع,المتبقي,المسلم,المتبقي للتسليم,بواسطة\n';
+            appData.reels.forEach(r => {
+                const total = r.count * r.unitPrice;
+                const remM = Math.max(0, total - r.paidAmount);
+                const remR = Math.max(0, r.count - r.deliveredCount);
+                csv += `"${getClientName(r.clientId)}","${r.shootLocation || ''}","${r.cameraType || ''}","${getGradeName(r.editingGradeId)}",${r.count},${r.unitPrice},${total},${r.paidAmount},${remM},${r.deliveredCount},${remR},"${r.addedBy || ''}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `KAYAN_Media_Full_Report_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير التقرير الشامل بصيغة CSV بنجاح');
+        }
+
+        // Initialize App & Cloud Sync
+        window.addEventListener('DOMContentLoaded', async () => {
+            checkSession();
+            if (window.firebaseBridge) {
+                await window.firebaseBridge.init((remoteData) => {
+                    appData = { ...defaultData, ...remoteData };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                    document.getElementById('dbSyncLabel').textContent = 'متصل ومزامن سحابياً';
+                    refreshAllUI();
+                });
+            }
+        });
+    </script>
+</body>
+</html>
